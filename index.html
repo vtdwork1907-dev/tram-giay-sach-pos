@@ -10203,7 +10203,7 @@ window.calculateEmployeeSalary = async function() {
         </div>
     </div>
    <!-- ========================================================================= -->
-<!-- TRỢ LÝ AI TOÀN DIỆN + XUẤT EXCEL (.XLSX) - TRẠM GIÀY SẠCH                 -->
+<!-- TRỢ LÝ AI TỰ HỌC + XUẤT EXCEL ĐỘNG - TRẠM GIÀY SẠCH                      -->
 <!-- ========================================================================= -->
 <style>
   #tgsAiBubble {
@@ -10273,8 +10273,8 @@ window.calculateEmployeeSalary = async function() {
   #tgsAiWindow {
     width: 100%;
     max-width: 440px;
-    height: 80vh;
-    max-height: 640px;
+    height: 82vh;
+    max-height: 660px;
     background: #f8fafc;
     border-radius: 26px !important;
     border: 1px solid rgba(255, 255, 255, 0.9);
@@ -10364,6 +10364,20 @@ window.calculateEmployeeSalary = async function() {
     box-shadow: 0 4px 10px rgba(5, 150, 105, 0.25);
   }
   .tgs-ai-excel-btn:active { transform: scale(0.98); }
+  .tgs-ai-mem-toast {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e40af;
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
   .tgs-ai-copy-btn {
     margin-top: 8px;
     display: inline-flex;
@@ -10378,7 +10392,6 @@ window.calculateEmployeeSalary = async function() {
     padding: 3px 9px;
     cursor: pointer;
   }
-  .tgs-ai-copy-btn:active { transform: scale(0.96); }
   .tgs-ai-chip {
     background: #ffffff !important;
     color: #083A9C !important;
@@ -10414,20 +10427,24 @@ window.calculateEmployeeSalary = async function() {
 
 <div id="tgsAiOverlay" onclick="if (event.target === this) window.tgsToggleAI(false)">
   <div id="tgsAiWindow">
+    <!-- HEADER -->
     <div class="bg-gradient-to-r from-[#0B192C] to-[#083A9C] text-white px-4 py-3 flex items-center justify-between shrink-0">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-full bg-white/15 border border-white/25 flex items-center justify-center">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-full bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
           <i class="fa-solid fa-robot text-sky-300 text-base"></i>
         </div>
-        <div>
-          <div class="font-bold text-sm leading-tight">Trợ Lý AI Trạm Giày</div>
+        <div class="min-w-0">
+          <div class="font-bold text-sm leading-tight truncate">Trợ Lý AI Trạm Giày</div>
           <div class="text-[10px] text-sky-200 flex items-center gap-1">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
-            Dòng tiền • Kho đơn • Xuất Excel
+            Tự học • Dòng tiền • Xuất Excel
           </div>
         </div>
       </div>
-      <div class="flex items-center gap-1.5">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="tgsAiTrainTabBtn" onclick="window.tgsToggleTrainPanel()" class="hidden px-2.5 h-8 rounded-full flex items-center gap-1 bg-sky-400/20 hover:bg-sky-400/35 border border-sky-300/40 text-sky-100 text-[11px] font-bold" title="Sổ tay dạy AI">
+          <i class="fa-solid fa-brain"></i><span>Dạy AI</span>
+        </button>
         <button type="button" onclick="window.tgsRefreshAILedger()" class="w-8 h-8 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 text-white text-xs" title="Làm mới dữ liệu & đoạn chat">
           <i class="fa-solid fa-rotate-right"></i>
         </button>
@@ -10437,31 +10454,66 @@ window.calculateEmployeeSalary = async function() {
       </div>
     </div>
 
-    <div class="px-3 py-2 bg-slate-100/90 border-b border-slate-200 flex gap-1.5 overflow-x-auto hide-scroll shrink-0">
-      <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Xuất file Excel tổng hợp tháng này gồm: doanh thu doanh số theo ngày, chi tiết đơn hàng, danh sách khách hàng và chi phí')">📥 Xuất Excel tháng này</button>
-      <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Xuất Excel toàn bộ danh sách khách hàng kèm tổng doanh số và số tiền đã thanh toán')">👥 Xuất DS khách hàng</button>
-      <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Trích xuất báo cáo dòng tiền toàn cửa hàng theo từng tháng: doanh số, thực thu CK/TM, chi phí, lợi nhuận và tiền chờ thu')">💰 Báo cáo dòng tiền</button>
-      <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Tóm tắt toàn bộ vấn đề đang tồn đọng trong cửa hàng: đơn quá hạn, thiếu ảnh After, chờ lấy, ghi chú đặc biệt')">⚡ Toàn bộ tồn đọng</button>
+    <!-- KHUNG CHAT CHÍNH -->
+    <div id="tgsAiChatView" class="flex-1 flex flex-col min-h-0">
+      <div class="px-3 py-2 bg-slate-100/90 border-b border-slate-200 flex gap-1.5 overflow-x-auto hide-scroll shrink-0">
+        <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Xuất Excel danh sách khách hàng đến lấy giày, trả tiền và nhảy doanh thu trong tháng này')">📥 Khách trả tiền tháng này</button>
+        <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Trích xuất báo cáo dòng tiền toàn cửa hàng theo từng tháng: doanh số, thực thu CK/TM, chi phí, lợi nhuận và công nợ')">💰 Báo cáo dòng tiền</button>
+        <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Tóm tắt toàn bộ vấn đề đang tồn đọng trong cửa hàng: đơn quá hạn, thiếu ảnh After, chờ lấy, ghi chú')">⚡ Toàn bộ tồn đọng</button>
+        <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Xuất Excel tổng hợp tháng này gồm 4 sheet: theo ngày, đơn hàng, khách hàng và chi phí')">📊 Xuất báo cáo 4 sheet</button>
+      </div>
+
+      <div id="tgsAiMessages" class="flex-1 overflow-y-auto p-3.5 flex flex-col gap-2.5 hide-scroll"></div>
+
+      <div class="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
+        <input
+          type="text"
+          id="tgsAiInput"
+          placeholder="Hỏi số liệu, xuất Excel, hoặc gõ 'Ghi nhớ: ...'"
+          onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); window.tgsSendAI(); }"
+          class="flex-1 text-[14px] md:text-xs px-3.5 py-2.5 rounded-full border border-slate-300 focus:border-sky-500 outline-none bg-slate-50"
+        />
+        <button
+          type="button"
+          id="tgsAiSendBtn"
+          onclick="window.tgsSendAI()"
+          class="w-10 h-10 rounded-full shrink-0 bg-gradient-to-br from-[#0B192C] to-[#083A9C] text-white flex items-center justify-center active:scale-95"
+        >
+          <i class="fa-solid fa-paper-plane text-xs"></i>
+        </button>
+      </div>
     </div>
 
-    <div id="tgsAiMessages" class="flex-1 overflow-y-auto p-3.5 flex flex-col gap-2.5 hide-scroll"></div>
+    <!-- KHUNG SỔ TAY DẠY AI (CHỈ CHỦ / QUẢN LÝ) -->
+    <div id="tgsAiTrainView" class="hidden flex-1 flex-col min-h-0 bg-slate-50">
+      <div class="p-3 bg-white border-b border-slate-200 shrink-0">
+        <div class="flex items-center justify-between mb-2">
+          <div class="text-xs font-bold text-[#0B192C]">🧠 Sổ Tay Dạy AI (Áp dụng ngay lập tức)</div>
+          <button type="button" onclick="window.tgsToggleTrainPanel(false)" class="text-[11px] font-bold text-[#083A9C] bg-blue-50 px-2.5 py-1 rounded-full">← Quay lại Chat</button>
+        </div>
+        <div class="flex gap-1.5 mb-2">
+          <select id="tgsMemCat" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 font-semibold text-slate-700 outline-none">
+            <option value="Tài chính">Tài chính</option>
+            <option value="Nghiệp vụ">Nghiệp vụ</option>
+            <option value="Bảng giá">Bảng giá</option>
+            <option value="Kỹ thuật">Kỹ thuật</option>
+            <option value="Văn phong">Văn phong</option>
+          </select>
+          <button type="button" id="tgsMemSaveBtn" onclick="window.tgsAddMemoryRule()" class="flex-1 text-xs font-bold text-white bg-gradient-to-r from-[#0B192C] to-[#083A9C] rounded-lg px-3 py-1.5 active:scale-95">
+            + Lưu quy tắc cho AI học
+          </button>
+        </div>
+        <textarea
+          id="tgsMemContent"
+          rows="2"
+          placeholder="VD: Thay đế sneaker giá 350k tặng vệ sinh miễn phí. Khách trả tiền từ ngày nào tính theo ngày thanh toán..."
+          class="w-full text-[13px] md:text-xs p-2.5 rounded-xl border border-slate-300 focus:border-sky-500 outline-none bg-slate-50 resize-none"
+        ></textarea>
+      </div>
 
-    <div class="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
-      <input
-        type="text"
-        id="tgsAiInput"
-        placeholder="VD: Xuất Excel doanh thu từ 19/11/2026..."
-        onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); window.tgsSendAI(); }"
-        class="flex-1 text-[14px] md:text-xs px-3.5 py-2.5 rounded-full border border-slate-300 focus:border-sky-500 outline-none bg-slate-50"
-      />
-      <button
-        type="button"
-        id="tgsAiSendBtn"
-        onclick="window.tgsSendAI()"
-        class="w-10 h-10 rounded-full shrink-0 bg-gradient-to-br from-[#0B192C] to-[#083A9C] text-white flex items-center justify-center active:scale-95"
-      >
-        <i class="fa-solid fa-paper-plane text-xs"></i>
-      </button>
+      <div id="tgsMemList" class="flex-1 overflow-y-auto p-3 flex flex-col gap-2 hide-scroll">
+        <div class="text-center text-xs text-slate-400 py-6">Đang tải bộ nhớ AI...</div>
+      </div>
     </div>
   </div>
 </div>
@@ -10473,6 +10525,7 @@ window.calculateEmployeeSalary = async function() {
     let chatHistory = [];
     let isThinking = false;
     let lastDragEndTime = 0;
+    let isTrainPanelOpen = false;
 
     const archiveCache = {
       loaded: false,
@@ -10480,6 +10533,11 @@ window.calculateEmployeeSalary = async function() {
       expenses: [],
       timesheets: [],
       schedules: []
+    };
+
+    const memoryCache = {
+      loaded: false,
+      items: []
     };
 
     function getAppState() {
@@ -10490,6 +10548,12 @@ window.calculateEmployeeSalary = async function() {
     function getSupaClient() {
       try { if (typeof supabaseClient !== 'undefined' && supabaseClient) return supabaseClient; } catch (e) {}
       return window.supabaseClient || null;
+    }
+
+    function isManagerRole() {
+      const st = getAppState();
+      const r = st && st.role ? st.role : 'staff';
+      return r === 'owner' || r === 'manager';
     }
 
     function safeEscape(str) {
@@ -10530,10 +10594,14 @@ window.calculateEmployeeSalary = async function() {
     function normalizeOrder(o) {
       let pm = o.paymentMethod || o.payment_method || null;
       let payDate = o.payment_date || null;
+      let hasExactPayDate = !!payDate;
       if (pm && String(pm).includes('|')) {
         const parts = String(pm).split('|');
         pm = parts[0] === 'NONE' ? null : parts[0];
-        if (!payDate && parts[1]) payDate = parts[1];
+        if (!payDate && parts[1]) {
+          payDate = parts[1];
+          hasExactPayDate = true;
+        }
       }
       const cust = o.customer || {};
       return {
@@ -10541,6 +10609,7 @@ window.calculateEmployeeSalary = async function() {
         dateStr: normalizeDateStr(o.date),
         rawDate: o.date || '',
         payDateStr: normalizeDateStr(payDate || o.date),
+        hasExactPayDate: hasExactPayDate,
         paymentMethod: pm,
         status: o.status || 'RECEIVED',
         total: Number(o.total) || 0,
@@ -10557,7 +10626,162 @@ window.calculateEmployeeSalary = async function() {
       };
     }
 
-    // Tự tải thư viện SheetJS miễn phí khi người dùng xuất Excel
+    // =========================================================================
+    // 1. QUẢN LÝ BỘ NHỚ DẠY AI (SUPABASE TABLE: ai_memory)
+    // =========================================================================
+    async function loadAIMemory(force) {
+      if (memoryCache.loaded && !force) return memoryCache.items;
+      const client = getSupaClient();
+      if (!client) return [];
+      try {
+        const r = await client
+          .from('ai_memory')
+          .select('id,category,content,is_active,created_at')
+          .order('id', { ascending: false })
+          .limit(100);
+        if (!r.error && Array.isArray(r.data)) {
+          memoryCache.items = r.data;
+          memoryCache.loaded = true;
+        }
+      } catch (e) {
+        console.warn('Chưa tải được bảng ai_memory:', e);
+      }
+      return memoryCache.items;
+    }
+
+    function compileActiveMemoryText() {
+      const active = (memoryCache.items || []).filter(function (m) { return m.is_active !== false && m.content; });
+      if (active.length === 0) return '';
+      return active.map(function (m, idx) {
+        return (idx + 1) + '. [' + (m.category || 'Nghiệp vụ') + '] ' + m.content;
+      }).join('\n');
+    }
+
+    async function saveMemoryRuleToDB(category, content) {
+      const client = getSupaClient();
+      if (!client || !isManagerRole()) return { ok: false, error: 'Không đủ quyền.' };
+      const cleanContent = String(content || '').trim();
+      if (!cleanContent) return { ok: false, error: 'Nội dung quy tắc trống.' };
+
+      const r = await client
+        .from('ai_memory')
+        .insert([{ category: category || 'Nghiệp vụ', content: cleanContent, is_active: true }])
+        .select();
+      if (r.error) return { ok: false, error: r.error.message };
+      await loadAIMemory(true);
+      renderMemoryList();
+      return { ok: true };
+    }
+
+    function renderMemoryList() {
+      const listEl = document.getElementById('tgsMemList');
+      if (!listEl) return;
+
+      const items = memoryCache.items || [];
+      if (items.length === 0) {
+        listEl.innerHTML =
+          '<div class="text-center text-xs text-slate-400 py-8">' +
+          'Chưa có quy tắc nào.<br>Hãy thêm quy tắc phía trên (hoặc nhắn <strong>"Ghi nhớ: ..."</strong> trong chat) để dạy AI hiểu tiệm của bạn.' +
+          '</div>';
+        return;
+      }
+
+      listEl.innerHTML = '';
+      items.forEach(function (item) {
+        const card = document.createElement('div');
+        card.className = 'bg-white border rounded-xl p-2.5 shadow-sm ' + (item.is_active ? 'border-slate-200' : 'border-slate-200 opacity-55');
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex items-center justify-between gap-2 mb-1';
+        topRow.innerHTML =
+          '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#083A9C]">' + safeEscape(item.category || 'Nghiệp vụ') + '</span>';
+
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-1.5';
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full border ' + (item.is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200');
+        toggleBtn.innerText = item.is_active ? 'Đang bật' : 'Đang tắt';
+        toggleBtn.onclick = async function () {
+          const client = getSupaClient();
+          if (!client) return;
+          const r = await client.from('ai_memory').update({ is_active: !item.is_active }).eq('id', item.id);
+          if (r.error) return notifyUser('Lỗi', r.error.message);
+          await loadAIMemory(true);
+          renderMemoryList();
+        };
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'w-6 h-6 rounded-full bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center text-[10px]';
+        delBtn.title = 'Xóa quy tắc';
+        delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+        delBtn.onclick = async function () {
+          const client = getSupaClient();
+          if (!client) return;
+          const r = await client.from('ai_memory').delete().eq('id', item.id);
+          if (r.error) return notifyUser('Lỗi', r.error.message);
+          await loadAIMemory(true);
+          renderMemoryList();
+        };
+
+        actions.appendChild(toggleBtn);
+        actions.appendChild(delBtn);
+        topRow.appendChild(actions);
+
+        const body = document.createElement('div');
+        body.className = 'text-[12px] text-slate-700 leading-relaxed whitespace-pre-wrap';
+        body.innerText = item.content || '';
+
+        card.appendChild(topRow);
+        card.appendChild(body);
+        listEl.appendChild(card);
+      });
+    }
+
+    window.tgsToggleTrainPanel = async function (forceState) {
+      if (!isManagerRole()) return;
+      isTrainPanelOpen = (typeof forceState === 'boolean') ? forceState : !isTrainPanelOpen;
+      const chatView = document.getElementById('tgsAiChatView');
+      const trainView = document.getElementById('tgsAiTrainView');
+      if (!chatView || !trainView) return;
+
+      if (isTrainPanelOpen) {
+        chatView.classList.add('hidden');
+        trainView.classList.remove('hidden');
+        trainView.style.display = 'flex';
+        await loadAIMemory(true);
+        renderMemoryList();
+      } else {
+        trainView.classList.add('hidden');
+        trainView.style.display = 'none';
+        chatView.classList.remove('hidden');
+      }
+    };
+
+    window.tgsAddMemoryRule = async function () {
+      const catEl = document.getElementById('tgsMemCat');
+      const txtEl = document.getElementById('tgsMemContent');
+      const btn = document.getElementById('tgsMemSaveBtn');
+      if (!txtEl) return;
+
+      const content = txtEl.value.trim();
+      if (!content) return notifyUser('Thiếu nội dung', 'Hãy nhập quy tắc bạn muốn dạy AI.');
+
+      if (btn) btn.disabled = true;
+      const res = await saveMemoryRuleToDB(catEl ? catEl.value : 'Nghiệp vụ', content);
+      if (btn) btn.disabled = false;
+
+      if (!res.ok) {
+        return notifyUser('Không lưu được', res.error || 'Hãy kiểm tra đã chạy SQL tạo bảng ai_memory trên Supabase chưa.');
+      }
+      txtEl.value = '';
+    };
+
+    // =========================================================================
+    // 2. TẢI SHEETJS & BỘ LỌC XUẤT EXCEL ĐỘNG (HỖ TRỢ LỌC NGÀY THANH TOÁN CHUẨN)
+    // =========================================================================
     function loadSheetJS() {
       return new Promise(function (resolve) {
         if (window.XLSX) return resolve(window.XLSX);
@@ -10628,7 +10852,7 @@ window.calculateEmployeeSalary = async function() {
       return {
         dates: Array.from(dates),
         months: Array.from(months).sort(),
-        askFinanceOrHistory: /xuất|excel|xlsx|csv|tải file|tạo file|danh sách|khách hàng|dòng tiền|trích xuất|doanh thu|doanh số|chi phí|lợi nhuận|thu chi|so sánh|cả năm|toàn bộ|tất cả|báo cáo|khách vip|nhân sự|chấm công|lương/i.test(q),
+        askFinanceOrHistory: /xuất|excel|xlsx|csv|tải file|tạo file|danh sách|khách hàng|dòng tiền|trích xuất|doanh thu|doanh số|chi phí|lợi nhuận|thu chi|so sánh|cả năm|toàn bộ|tất cả|báo cáo|khách vip|nhân sự|chấm công|lương|trả tiền|lấy giày/i.test(q),
         askExtractDetail: /trích xuất|chi tiết|liệt kê|khoản chi|thu chi|bảng kê|xuất|excel/i.test(q),
         askStaff: /nhân sự|nhân viên|chấm công|lịch làm|ca làm|đi muộn|lương/i.test(q)
       };
@@ -10648,7 +10872,7 @@ window.calculateEmployeeSalary = async function() {
 
       try {
         let allOrders = [];
-        for (let from = 0; from < 4000; from += 1000) {
+        for (let from = 0; from < 5000; from += 1000) {
           const r = await client
             .from('orders')
             .select('id,date,total,extra_fee_val,extra_fee_reason,status,payment_method,customer_name,customer_phone,customer_note,delay_note,items,shoes')
@@ -10701,15 +10925,18 @@ window.calculateEmployeeSalary = async function() {
       };
     }
 
-    // =========================================================================
-    // BỘ TẠO FILE EXCEL (.XLSX) NHIỀU SHEET CHÍNH XÁC TỪ DỮ LIỆU GỐC
-    // =========================================================================
     function buildExcelSheetsFromSpec(spec, st) {
       const data = getMergedData(st);
+      const entity = String(spec.entity || spec.type || 'full_report').trim().toLowerCase();
+      const dateMode = String(spec.dateMode || (entity === 'orders_revenue' ? 'payment' : 'both')).trim().toLowerCase();
       const startDate = normalizeDateStr(spec.startDate || '');
       const endDate = normalizeDateStr(spec.endDate || '');
-      const statusFilter = String(spec.status || '').trim().toUpperCase();
-      const exportType = String(spec.type || 'full_report').trim();
+      const createdBefore = normalizeDateStr(spec.createdBefore || '');
+      const createdAfter = normalizeDateStr(spec.createdAfter || '');
+      const onlyPaid = Boolean(spec.onlyPaid) || entity === 'orders_revenue' || dateMode === 'payment';
+      const statuses = Array.isArray(spec.statuses) ? spec.statuses.map(function (s) { return String(s).toUpperCase(); }) : [];
+      const payMethodFilter = String(spec.paymentMethod || 'ALL').trim().toUpperCase();
+      const svcKeyword = String(spec.serviceKeyword || '').trim().toLowerCase();
 
       const statusVi = {
         RECEIVED: 'Mới nhận',
@@ -10727,11 +10954,43 @@ window.calculateEmployeeSalary = async function() {
         return true;
       }
 
+      // Lọc đơn hàng chính xác theo đúng điều kiện động mà AI yêu cầu
+      function filterOrdersDynamic() {
+        return data.orders.filter(function (o) {
+          const isPaid = (o.status === 'PAID' || o.status === 'DELIVERED');
+          if (onlyPaid && !isPaid) return false;
+          if (statuses.length > 0 && !statuses.includes(o.status)) return false;
+
+          if (payMethodFilter === 'CASH' && o.paymentMethod !== 'CASH') return false;
+          if (payMethodFilter === 'TRANSFER' && o.paymentMethod === 'CASH') return false;
+
+          if (createdBefore && (!o.dateStr || o.dateStr > createdBefore)) return false;
+          if (createdAfter && (!o.dateStr || o.dateStr < createdAfter)) return false;
+
+          if (svcKeyword) {
+            const svcAll = o.items.map(function (i) { return (i.name || '').toLowerCase(); }).join(' ');
+            if (!svcAll.includes(svcKeyword)) return false;
+          }
+
+          if (dateMode === 'payment') {
+            return isPaid && inRange(o.payDateStr);
+          }
+          if (dateMode === 'created') {
+            return inRange(o.dateStr);
+          }
+          return inRange(o.dateStr) || (isPaid && inRange(o.payDateStr));
+        }).sort(function (a, b) {
+          const ka = dateMode === 'payment' ? a.payDateStr : a.dateStr;
+          const kb = dateMode === 'payment' ? b.payDateStr : b.dateStr;
+          return String(kb || '').localeCompare(String(ka || ''));
+        });
+      }
+
       function makeOrdersRows(orderList) {
         const rows = [[
-          'STT', 'Mã đơn', 'Ngày tạo', 'Ngày thanh toán', 'Khách hàng',
-          'Số điện thoại', 'Dịch vụ', 'Số đôi', 'Trạng thái', 'Hình thức TT',
-          'Tiền dịch vụ', 'Phát sinh', 'Lý do phát sinh', 'Tổng cộng', 'Ghi chú'
+          'STT', 'Mã đơn', 'Ngày tạo đơn', 'Ngày thanh toán', 'Nguồn ngày TT',
+          'Khách hàng', 'Số điện thoại', 'Dịch vụ', 'Số đôi', 'Trạng thái',
+          'Hình thức TT', 'Tiền dịch vụ', 'Phát sinh', 'Lý do phát sinh', 'Tổng cộng', 'Ghi chú'
         ]];
         let sumShoes = 0, sumBase = 0, sumExtra = 0, sumFinal = 0;
 
@@ -10741,6 +11000,7 @@ window.calculateEmployeeSalary = async function() {
           const finalAmt = o.total + o.extraFeeVal;
           const svcStr = o.items.map(function (i) { return (i.name || '') + ' (x' + (i.qty || 1) + ')'; }).join('; ');
           const pmText = isPaid ? (o.paymentMethod === 'CASH' ? 'Tiền mặt' : 'Chuyển khoản') : 'Chưa thanh toán';
+          const paySource = isPaid ? (o.hasExactPayDate ? 'Chính xác' : 'Theo ngày tạo (đơn cũ)') : '';
 
           sumShoes += shoesCnt;
           sumBase += o.total;
@@ -10752,6 +11012,7 @@ window.calculateEmployeeSalary = async function() {
             o.id,
             o.dateStr || o.rawDate,
             isPaid ? (o.payDateStr || o.dateStr) : '',
+            paySource,
             o.customerName,
             o.customerPhone,
             svcStr,
@@ -10767,67 +11028,16 @@ window.calculateEmployeeSalary = async function() {
         });
 
         rows.push([
-          '', 'TỔNG CỘNG', '', '', orderList.length + ' đơn', '', '',
+          '', 'TỔNG CỘNG', '', '', '', orderList.length + ' đơn', '', '',
           sumShoes, '', '', sumBase, sumExtra, '', sumFinal, ''
         ]);
         return { rows: rows, count: orderList.length, totalMoney: sumFinal };
       }
 
-      function makeDailyRows() {
-        const dMap = {};
-        function getD(d) {
-          if (!dMap[d]) dMap[d] = { orders: 0, shoes: 0, gross: 0, ck: 0, tm: 0, rev: 0, exp: 0 };
-          return dMap[d];
-        }
-
-        data.orders.forEach(function (o) {
-          const finalAmt = o.total + o.extraFeeVal;
-          const shoesCnt = o.shoes.length > 0 ? o.shoes.length : 1;
-          if (o.dateStr && inRange(o.dateStr)) {
-            const x = getD(o.dateStr);
-            x.orders++;
-            x.shoes += shoesCnt;
-            x.gross += finalAmt;
-          }
-          if ((o.status === 'PAID' || o.status === 'DELIVERED') && o.payDateStr && inRange(o.payDateStr)) {
-            const p = getD(o.payDateStr);
-            p.rev += finalAmt;
-            if (o.paymentMethod === 'CASH') p.tm += finalAmt; else p.ck += finalAmt;
-          }
-        });
-
-        data.expenses.forEach(function (e) {
-          const dStr = normalizeDateStr(e.date);
-          if (dStr && inRange(dStr)) {
-            getD(dStr).exp += (Number(e.amount) || 0);
-          }
-        });
-
-        const sortedDays = Object.keys(dMap).sort();
-        const rows = [[
-          'Ngày', 'Số đơn tạo', 'Số đôi', 'Doanh số',
-          'Thực thu CK', 'Thực thu TM', 'Tổng thực thu', 'Chi phí', 'Dòng tiền ròng'
-        ]];
-        let sOrd = 0, sShoe = 0, sGross = 0, sCK = 0, sTM = 0, sRev = 0, sExp = 0;
-
-        sortedDays.forEach(function (d) {
-          const x = dMap[d];
-          sOrd += x.orders; sShoe += x.shoes; sGross += x.gross;
-          sCK += x.ck; sTM += x.tm; sRev += x.rev; sExp += x.exp;
-          rows.push([d, x.orders, x.shoes, x.gross, x.ck, x.tm, x.rev, x.exp, x.rev - x.exp]);
-        });
-
-        rows.push(['TỔNG CỘNG', sOrd, sShoe, sGross, sCK, sTM, sRev, sExp, sRev - sExp]);
-        return { rows: rows, count: sortedDays.length, totalGross: sGross, totalRev: sRev };
-      }
-
-      function makeCustomerRows() {
+      function makeCustomerRowsFromList(orderList) {
         const cMap = {};
-        data.orders.forEach(function (o) {
+        orderList.forEach(function (o) {
           const isPaid = (o.status === 'PAID' || o.status === 'DELIVERED');
-          const matchPeriod = inRange(o.dateStr) || (isPaid && inRange(o.payDateStr));
-          if (!matchPeriod) return;
-
           const phoneClean = String(o.customerPhone || '').replace(/[\s\.\-]/g, '');
           const key = phoneClean || ('NAME_' + String(o.customerName || 'Khach_Le').toLowerCase());
           if (!cMap[key]) {
@@ -10839,7 +11049,9 @@ window.calculateEmployeeSalary = async function() {
               gross: 0,
               paid: 0,
               pending: 0,
-              lastDate: '',
+              orderIds: [],
+              lastOrderDate: '',
+              lastPayDate: '',
               lastNote: ''
             };
           }
@@ -10849,27 +11061,76 @@ window.calculateEmployeeSalary = async function() {
           c.orders++;
           c.shoes += shoesCnt;
           c.gross += finalAmt;
-          if (isPaid) c.paid += finalAmt; else c.pending += finalAmt;
-          if (o.dateStr && (!c.lastDate || o.dateStr > c.lastDate)) {
-            c.lastDate = o.dateStr;
+          c.orderIds.push(o.id);
+          if (isPaid) {
+            c.paid += finalAmt;
+            if (o.payDateStr && (!c.lastPayDate || o.payDateStr > c.lastPayDate)) c.lastPayDate = o.payDateStr;
+          } else {
+            c.pending += finalAmt;
+          }
+          if (o.dateStr && (!c.lastOrderDate || o.dateStr > c.lastOrderDate)) {
+            c.lastOrderDate = o.dateStr;
             if (o.customerName) c.name = o.customerName;
           }
           if (o.customerNote && !c.lastNote) c.lastNote = o.customerNote;
         });
 
-        const list = Object.values(cMap).sort(function (a, b) { return b.paid - a.paid || b.gross - a.gross; });
+        const list = Object.values(cMap).sort(function (a, b) {
+          return String(b.lastPayDate || b.lastOrderDate).localeCompare(String(a.lastPayDate || a.lastOrderDate)) || (b.paid - a.paid);
+        });
         const rows = [[
-          'STT', 'Tên khách hàng', 'Số điện thoại', 'Số đơn', 'Tổng số đôi',
-          'Tổng doanh số', 'Đã thanh toán', 'Còn chờ thu', 'Ngày gửi gần nhất', 'Ghi chú'
+          'STT', 'Tên khách hàng', 'Số điện thoại', 'Số đơn khớp lọc', 'Tổng số đôi',
+          'Tổng giá trị đơn', 'Đã thanh toán', 'Còn chờ thu', 'Ngày tạo gần nhất', 'Ngày TT gần nhất', 'Mã đơn', 'Ghi chú'
         ]];
         let sOrd = 0, sShoe = 0, sGross = 0, sPaid = 0, sPend = 0;
 
         list.forEach(function (c, idx) {
           sOrd += c.orders; sShoe += c.shoes; sGross += c.gross; sPaid += c.paid; sPend += c.pending;
-          rows.push([idx + 1, c.name, c.phone, c.orders, c.shoes, c.gross, c.paid, c.pending, c.lastDate, c.lastNote]);
+          rows.push([
+            idx + 1, c.name, c.phone, c.orders, c.shoes,
+            c.gross, c.paid, c.pending, c.lastOrderDate, c.lastPayDate,
+            c.orderIds.join(', '), c.lastNote
+          ]);
         });
-        rows.push(['', 'TỔNG CỘNG', list.length + ' khách', sOrd, sShoe, sGross, sPaid, sPend, '', '']);
-        return { rows: rows, count: list.length, totalPaid: sPaid };
+        rows.push(['', 'TỔNG CỘNG', list.length + ' khách', sOrd, sShoe, sGross, sPaid, sPend, '', '', '', '']);
+        return { rows: rows, count: list.length, totalPaid: sPaid, totalGross: sGross };
+      }
+
+      function makeDailyRows() {
+        const dMap = {};
+        function getD(d) {
+          if (!dMap[d]) dMap[d] = { orders: 0, shoes: 0, gross: 0, ck: 0, tm: 0, rev: 0, exp: 0 };
+          return dMap[d];
+        }
+        data.orders.forEach(function (o) {
+          const finalAmt = o.total + o.extraFeeVal;
+          const shoesCnt = o.shoes.length > 0 ? o.shoes.length : 1;
+          if (o.dateStr && inRange(o.dateStr)) {
+            const x = getD(o.dateStr);
+            x.orders++; x.shoes += shoesCnt; x.gross += finalAmt;
+          }
+          if ((o.status === 'PAID' || o.status === 'DELIVERED') && o.payDateStr && inRange(o.payDateStr)) {
+            const p = getD(o.payDateStr);
+            p.rev += finalAmt;
+            if (o.paymentMethod === 'CASH') p.tm += finalAmt; else p.ck += finalAmt;
+          }
+        });
+        data.expenses.forEach(function (e) {
+          const dStr = normalizeDateStr(e.date);
+          if (dStr && inRange(dStr)) getD(dStr).exp += (Number(e.amount) || 0);
+        });
+
+        const sortedDays = Object.keys(dMap).sort();
+        const rows = [['Ngày', 'Số đơn tạo', 'Số đôi', 'Doanh số', 'Thực thu CK', 'Thực thu TM', 'Tổng thực thu', 'Chi phí', 'Dòng tiền ròng']];
+        let sOrd = 0, sShoe = 0, sGross = 0, sCK = 0, sTM = 0, sRev = 0, sExp = 0;
+        sortedDays.forEach(function (d) {
+          const x = dMap[d];
+          sOrd += x.orders; sShoe += x.shoes; sGross += x.gross;
+          sCK += x.ck; sTM += x.tm; sRev += x.rev; sExp += x.exp;
+          rows.push([d, x.orders, x.shoes, x.gross, x.ck, x.tm, x.rev, x.exp, x.rev - x.exp]);
+        });
+        rows.push(['TỔNG CỘNG', sOrd, sShoe, sGross, sCK, sTM, sRev, sExp, sRev - sExp]);
+        return { rows: rows, count: sortedDays.length, totalGross: sGross, totalRev: sRev };
       }
 
       function makeExpenseRows() {
@@ -10887,61 +11148,36 @@ window.calculateEmployeeSalary = async function() {
         return { rows: rows, count: list.length, totalExp: sAmt };
       }
 
+      const matchedOrders = filterOrdersDynamic();
       const sheets = [];
       let summaryBadge = '';
 
-      if (exportType === 'orders_revenue') {
-        const revOrders = data.orders
-          .filter(function (o) { return (o.status === 'PAID' || o.status === 'DELIVERED') && inRange(o.payDateStr); })
-          .sort(function (a, b) { return b.payDateStr.localeCompare(a.payDateStr); });
-        const ordSheet = makeOrdersRows(revOrders);
+      if (entity === 'customers') {
+        const custSheet = makeCustomerRowsFromList(matchedOrders);
+        const ordSheet = makeOrdersRows(matchedOrders);
+        sheets.push({ name: 'Danh_Sach_Khach_Hang', rows: custSheet.rows });
+        sheets.push({ name: 'Chi_Tiet_Don_Khop_Loc', rows: ordSheet.rows });
+        summaryBadge = custSheet.count + ' khách (' + ordSheet.count + ' đơn) • Thực thu: ' + fmtVnd(custSheet.totalPaid);
+      } else if (entity === 'orders' || entity === 'orders_revenue' || entity === 'orders_sales') {
+        const ordSheet = makeOrdersRows(matchedOrders);
         const daySheet = makeDailyRows();
-        sheets.push({ name: 'Don_Ghi_Nhan_Doanh_Thu', rows: ordSheet.rows });
+        sheets.push({ name: 'Chi_Tiet_Don_Hang', rows: ordSheet.rows });
         sheets.push({ name: 'Tong_Hop_Theo_Ngay', rows: daySheet.rows });
-        summaryBadge = ordSheet.count + ' đơn thực thu • Tổng: ' + fmtVnd(ordSheet.totalMoney);
-      } else if (exportType === 'orders_sales') {
-        const saleOrders = data.orders
-          .filter(function (o) {
-            if (!inRange(o.dateStr)) return false;
-            if (statusFilter && o.status !== statusFilter) return false;
-            return true;
-          })
-          .sort(function (a, b) { return b.dateStr.localeCompare(a.dateStr); });
-        const ordSheet = makeOrdersRows(saleOrders);
+        summaryBadge = ordSheet.count + ' đơn khớp lọc • Tổng: ' + fmtVnd(ordSheet.totalMoney);
+      } else if (entity === 'daily' || entity === 'daily_summary') {
         const daySheet = makeDailyRows();
-        sheets.push({ name: 'Danh_Sach_Don_Hang', rows: ordSheet.rows });
-        sheets.push({ name: 'Tong_Hop_Theo_Ngay', rows: daySheet.rows });
-        summaryBadge = ordSheet.count + ' đơn tạo • Doanh số: ' + fmtVnd(ordSheet.totalMoney);
-      } else if (exportType === 'daily_summary') {
-        const daySheet = makeDailyRows();
-        const periodOrders = data.orders
-          .filter(function (o) {
-            const isPaid = (o.status === 'PAID' || o.status === 'DELIVERED');
-            return inRange(o.dateStr) || (isPaid && inRange(o.payDateStr));
-          })
-          .sort(function (a, b) { return b.dateStr.localeCompare(a.dateStr); });
-        const ordSheet = makeOrdersRows(periodOrders);
+        const ordSheet = makeOrdersRows(matchedOrders);
         sheets.push({ name: 'Doanh_Thu_Doanh_So_Ngay', rows: daySheet.rows });
         sheets.push({ name: 'Chi_Tiet_Don_Hang', rows: ordSheet.rows });
         summaryBadge = daySheet.count + ' ngày • DS: ' + fmtVnd(daySheet.totalGross) + ' • Thu: ' + fmtVnd(daySheet.totalRev);
-      } else if (exportType === 'customers') {
-        const custSheet = makeCustomerRows();
-        sheets.push({ name: 'Danh_Sach_Khach_Hang', rows: custSheet.rows });
-        summaryBadge = custSheet.count + ' khách hàng • Đã TT: ' + fmtVnd(custSheet.totalPaid);
-      } else if (exportType === 'expenses') {
+      } else if (entity === 'expenses') {
         const expSheet = makeExpenseRows();
         sheets.push({ name: 'Chi_Tiet_Chi_Phi', rows: expSheet.rows });
         summaryBadge = expSheet.count + ' khoản chi • Tổng: ' + fmtVnd(expSheet.totalExp);
       } else {
         const daySheet = makeDailyRows();
-        const periodOrders = data.orders
-          .filter(function (o) {
-            const isPaid = (o.status === 'PAID' || o.status === 'DELIVERED');
-            return inRange(o.dateStr) || (isPaid && inRange(o.payDateStr));
-          })
-          .sort(function (a, b) { return b.dateStr.localeCompare(a.dateStr); });
-        const ordSheet = makeOrdersRows(periodOrders);
-        const custSheet = makeCustomerRows();
+        const ordSheet = makeOrdersRows(matchedOrders);
+        const custSheet = makeCustomerRowsFromList(matchedOrders);
         const expSheet = makeExpenseRows();
         sheets.push({ name: 'Tong_Hop_Theo_Ngay', rows: daySheet.rows });
         sheets.push({ name: 'Chi_Tiet_Don_Hang', rows: ordSheet.rows });
@@ -10950,14 +11186,13 @@ window.calculateEmployeeSalary = async function() {
         summaryBadge = '4 sheet • ' + ordSheet.count + ' đơn • ' + custSheet.count + ' khách';
       }
 
+      const modeLabel = dateMode === 'payment' ? 'Lọc theo ngày thanh toán' : (dateMode === 'created' ? 'Lọc theo ngày tạo đơn' : 'Lọc tạo & thanh toán');
+      const periodText = ((startDate || endDate) ? ((startDate || 'Đầu') + ' → ' + (endDate || 'Hiện tại')) : 'Toàn thời gian') + ' • ' + modeLabel;
+
       const cleanFileName = String(spec.filename || 'Bao_Cao_Tram_Giay_Sach')
         .replace(/[^a-zA-Z0-9_\-]/g, '_')
         .replace(/_+/g, '_')
         .slice(0, 60);
-
-      const periodText = (startDate || endDate)
-        ? ((startDate || 'Đầu') + ' → ' + (endDate || 'Hiện tại'))
-        : 'Toàn thời gian';
 
       return {
         filename: cleanFileName + '.xlsx',
@@ -10969,12 +11204,10 @@ window.calculateEmployeeSalary = async function() {
 
     async function triggerExcelDownload(bundle) {
       const XLSX = await loadSheetJS();
-
       if (XLSX) {
         const wb = XLSX.utils.book_new();
         bundle.sheets.forEach(function (sh) {
           const ws = XLSX.utils.aoa_to_sheet(sh.rows);
-          // Tự động tính độ rộng từng cột để mở không bị ###
           const colWidths = [];
           sh.rows.forEach(function (r) {
             r.forEach(function (cell, idx) {
@@ -10994,19 +11227,14 @@ window.calculateEmployeeSalary = async function() {
         a.download = bundle.filename;
         document.body.appendChild(a);
         a.click();
-        setTimeout(function () {
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-        }, 1500);
+        setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
         return;
       }
 
-      // Dự phòng CSV UTF-8 (có BOM tiếng Việt) nếu mạng chặn CDN SheetJS
       const firstSheet = bundle.sheets[0];
       const csvContent = '\uFEFF' + firstSheet.rows.map(function (r) {
         return r.map(function (c) {
-          const s = String(c === null || c === undefined ? '' : c).replace(/"/g, '""');
-          return '"' + s + '"';
+          return '"' + String(c === null || c === undefined ? '' : c).replace(/"/g, '""') + '"';
         }).join(',');
       }).join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -11016,12 +11244,12 @@ window.calculateEmployeeSalary = async function() {
       a.download = bundle.filename.replace(/\.xlsx$/i, '.csv');
       document.body.appendChild(a);
       a.click();
-      setTimeout(function () {
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      }, 1500);
+      setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
     }
 
+    // =========================================================================
+    // 3. TỔNG HỢP NGỮ CẢNH CỬA HÀNG GỬI AI
+    // =========================================================================
     function buildFullShopContext(queryText, st) {
       const role = (st && st.role) ? st.role : 'staff';
       const canSeeMoney = (role === 'owner' || role === 'manager');
@@ -11052,9 +11280,7 @@ window.calculateEmployeeSalary = async function() {
       const customerMap = {};
 
       const ensureMonth = function (mm) {
-        if (!monthMap[mm]) {
-          monthMap[mm] = { orders: 0, shoes: 0, gross: 0, rev: 0, ck: 0, tm: 0, exp: 0, expSupply: 0, expFixed: 0, svc: {} };
-        }
+        if (!monthMap[mm]) monthMap[mm] = { orders: 0, shoes: 0, gross: 0, rev: 0, ck: 0, tm: 0, exp: 0, expSupply: 0, expFixed: 0, svc: {} };
         return monthMap[mm];
       };
       const ensureDay = function (dd) {
@@ -11062,13 +11288,8 @@ window.calculateEmployeeSalary = async function() {
         return dayMap[dd];
       };
 
-      const overdueList = [];
-      const waitingList = [];
-      const missingAfterList = [];
-      const noteExtraList = [];
-      const matchedOrders = [];
-      let receivablePending = 0;
-      let receivableCount = 0;
+      const overdueList = [], waitingList = [], missingAfterList = [], noteExtraList = [], matchedOrders = [];
+      let receivablePending = 0, receivableCount = 0;
       let allTimeGross = 0, allTimeRev = 0, allTimeCK = 0, allTimeTM = 0, allTimeShoes = 0;
 
       const qLower = queryText.toLowerCase();
@@ -11081,9 +11302,7 @@ window.calculateEmployeeSalary = async function() {
         const shoeCount = o.shoes.length > 0 ? o.shoes.length : 1;
         allTimeShoes += shoeCount;
 
-        const diffDays = o.dateStr
-          ? Math.floor((todayMs - new Date(o.dateStr + 'T00:00:00Z').getTime()) / 86400000)
-          : 0;
+        const diffDays = o.dateStr ? Math.floor((todayMs - new Date(o.dateStr + 'T00:00:00Z').getTime()) / 86400000) : 0;
 
         if (o.status === 'RECEIVED' || o.status === 'PROCESSING') {
           o.items.forEach(function (it) {
@@ -11092,9 +11311,7 @@ window.calculateEmployeeSalary = async function() {
               pendingSvc[cat] = (pendingSvc[cat] || 0) + (Number(it.qty) || 1);
             }
           });
-          if (diffDays >= 4) {
-            overdueList.push(o.id + ' | ' + o.customerName + ' | Trễ ' + diffDays + 'n | Lý do: ' + (o.delayNote || 'chưa ghi'));
-          }
+          if (diffDays >= 4) overdueList.push(o.id + ' | ' + o.customerName + ' | Trễ ' + diffDays + 'n | Lý do: ' + (o.delayNote || 'chưa ghi'));
           if ((o.customerNote && o.customerNote.trim()) || o.extraFeeVal !== 0) {
             noteExtraList.push(o.id + ' (' + o.customerName + '): GC="' + (o.customerNote || '') + '", PS=' + fmtVnd(o.extraFeeVal) + ' ' + o.extraFeeReason);
           }
@@ -11106,9 +11323,7 @@ window.calculateEmployeeSalary = async function() {
             : Math.max(o.images.length, 1);
           const curAfter = o.imagesAfter.filter(function (u) { return u && String(u).trim(); }).length;
           waitingList.push(o.id + ' (' + o.customerName + ', ' + diffDays + 'n' + (canSeeMoney ? ', ' + fmtVnd(finalAmt) : '') + ')');
-          if (curAfter < reqAfter && reqAfter > 0) {
-            missingAfterList.push(o.id + ' (' + curAfter + '/' + reqAfter + ')');
-          }
+          if (curAfter < reqAfter && reqAfter > 0) missingAfterList.push(o.id + ' (' + curAfter + '/' + reqAfter + ')');
         }
 
         if (['RECEIVED', 'PROCESSING', 'PROCESSED'].includes(o.status)) {
@@ -11124,9 +11339,9 @@ window.calculateEmployeeSalary = async function() {
           if (idHit || phoneHit || nameHit) {
             const itemsTxt = o.items.map(function (i) { return i.name + ' x' + i.qty; }).join(', ');
             matchedOrders.push(
-              o.id + ' | ' + o.rawDate + ' | ' + o.customerName + ' (' + o.customerPhone + ') | ' + o.status +
-              (canSeeMoney ? ' | ' + fmtVnd(finalAmt) + ' (' + (o.paymentMethod || 'Chưa TT') + ')' : '') +
-              ' | DV: ' + itemsTxt + ' | GC: ' + (o.customerNote || 'không') + ' | Trễ: ' + (o.delayNote || 'không')
+              o.id + ' | Tạo:' + o.dateStr + ' | TT:' + (o.status === 'PAID' || o.status === 'DELIVERED' ? o.payDateStr : 'Chưa') +
+              ' | ' + o.customerName + ' (' + o.customerPhone + ') | ' + o.status +
+              (canSeeMoney ? ' | ' + fmtVnd(finalAmt) : '') + ' | DV: ' + itemsTxt
             );
           }
         }
@@ -11146,12 +11361,9 @@ window.calculateEmployeeSalary = async function() {
           allTimeGross += finalAmt;
           if (o.dateStr) {
             const mo = ensureMonth(ordMonth);
-            mo.orders++;
-            mo.shoes += shoeCount;
-            mo.gross += finalAmt;
+            mo.orders++; mo.shoes += shoeCount; mo.gross += finalAmt;
             const dy = ensureDay(o.dateStr);
-            dy.orders++;
-            dy.gross += finalAmt;
+            dy.orders++; dy.gross += finalAmt;
           }
           if (o.status === 'PAID' || o.status === 'DELIVERED') {
             allTimeRev += finalAmt;
@@ -11185,29 +11397,22 @@ window.calculateEmployeeSalary = async function() {
           const mStr = dStr ? dStr.substring(0, 7) : '';
           allTimeExp += amt;
           if (e.cat === 'SUPPLY') allTimeSupply += amt; else allTimeFixed += amt;
-
           if (mStr) {
             const mo = ensureMonth(mStr);
             mo.exp += amt;
             if (e.cat === 'SUPPLY') mo.expSupply += amt; else mo.expFixed += amt;
           }
-          if (dStr) {
-            ensureDay(dStr).exp += amt;
-          }
-          if (
-            (periods.dates.length > 0 && periods.dates.includes(dStr)) ||
-            targetMonthsForExp.includes(mStr)
-          ) {
+          if (dStr) ensureDay(dStr).exp += amt;
+          if ((periods.dates.length > 0 && periods.dates.includes(dStr)) || targetMonthsForExp.includes(mStr)) {
             detailedExpensesForRequested.push(dStr + ' | ' + (e.name || 'Chi phí') + ' | ' + (e.cat === 'SUPPLY' ? 'Vật tư/VH' : 'Cố định') + ' | ' + fmtVnd(amt));
           }
         });
       }
 
       const lines = [
-        'Ngày hiện tại: ' + todayStr + ' | Hôm qua: ' + yestStr + ' | Tổng đơn lịch sử: ' + orders.length + ' đơn (' + allTimeShoes + ' đôi).',
+        'Ngày hôm nay: ' + todayStr + ' | Hôm qua: ' + yestStr + ' | Tổng đơn lịch sử: ' + orders.length + ' đơn (' + allTimeShoes + ' đôi).',
         'Trạng thái kho đơn: Mới nhận=' + statusCounts.RECEIVED + ', Đang làm=' + statusCounts.PROCESSING + ', Đã xong chờ lấy=' + statusCounts.PROCESSED + ', Đã TT=' + statusCounts.PAID + ', Đã trả=' + statusCounts.DELIVERED + '.',
-        'Dịch vụ CHƯA LÀM XONG: ' + Object.keys(pendingSvc).map(function (k) { return k + '=' + pendingSvc[k]; }).join(', ') + '.',
-        'Tổng cơ cấu dịch vụ toàn thời gian: ' + Object.keys(totalSvcQty).map(function (k) { return k + '=' + totalSvcQty[k]; }).join(', ') + '.'
+        'Dịch vụ CHƯA LÀM XONG: ' + Object.keys(pendingSvc).map(function (k) { return k + '=' + pendingSvc[k]; }).join(', ') + '.'
       ];
 
       if (canSeeMoney) {
@@ -11215,34 +11420,30 @@ window.calculateEmployeeSalary = async function() {
           '\n[TỔNG HỢP DÒNG TIỀN TOÀN THỜI GIAN]:\n' +
           '- Tổng Doanh số: ' + fmtVnd(allTimeGross) + ' | Thực thu: ' + fmtVnd(allTimeRev) + ' (CK: ' + fmtVnd(allTimeCK) + ', TM: ' + fmtVnd(allTimeTM) + ')\n' +
           '- Tổng Chi phí: ' + fmtVnd(allTimeExp) + ' (Vật tư/VH: ' + fmtVnd(allTimeSupply) + ', Cố định: ' + fmtVnd(allTimeFixed) + ')\n' +
-          '- Dòng tiền ròng lũy kế: ' + fmtVnd(allTimeRev - allTimeExp) + '\n' +
-          '- Tiền chờ thu (Công nợ ' + receivableCount + ' đơn chưa TT): ' + fmtVnd(receivablePending)
+          '- Dòng tiền ròng: ' + fmtVnd(allTimeRev - allTimeExp) + ' | Công nợ chờ thu (' + receivableCount + ' đơn): ' + fmtVnd(receivablePending)
         );
 
         const allMonthsSorted = Object.keys(monthMap).sort();
         const monthlyRows = allMonthsSorted.map(function (mm) {
           const x = monthMap[mm];
-          const net = x.rev - x.exp;
           const svcStr = Object.keys(x.svc).map(function (k) { return k + ':' + x.svc[k]; }).join(', ');
-          return '- ' + mm + ': ' + x.orders + ' đơn (' + x.shoes + ' đôi) | Doanh số=' + fmtVnd(x.gross) +
-            ' | Thực thu=' + fmtVnd(x.rev) + ' (CK ' + fmtVnd(x.ck) + ', TM ' + fmtVnd(x.tm) + ')' +
-            ' | Chi phí=' + fmtVnd(x.exp) + ' (VH ' + fmtVnd(x.expSupply) + ', CĐ ' + fmtVnd(x.expFixed) + ')' +
-            ' | Ròng=' + fmtVnd(net) + (periods.months.includes(mm) ? ' | DV: ' + svcStr : '');
+          return '- ' + mm + ': ' + x.orders + ' đơn (' + x.shoes + ' đôi) | DS=' + fmtVnd(x.gross) +
+            ' | Thu=' + fmtVnd(x.rev) + ' (CK ' + fmtVnd(x.ck) + ', TM ' + fmtVnd(x.tm) + ')' +
+            ' | Chi=' + fmtVnd(x.exp) + ' | Ròng=' + fmtVnd(x.rev - x.exp) +
+            (periods.months.includes(mm) ? ' | DV: ' + svcStr : '');
         });
-        lines.push('\n[DÒNG TIỀN CHI TIẾT TỪNG THÁNG]:\n' + (monthlyRows.join('\n') || 'Chưa có dữ liệu'));
+        lines.push('\n[DÒNG TIỀN TỪNG THÁNG]:\n' + (monthlyRows.join('\n') || 'Chưa có dữ liệu'));
 
         const askDays = periods.dates.length > 0 || periods.askExtractDetail || /hôm nay|hôm qua|ngày|tuần/i.test(queryText);
         if (askDays) {
           const daysToShow = new Set([todayStr, yestStr]);
           periods.dates.forEach(function (d) { daysToShow.add(d); });
-          Object.keys(dayMap).sort().reverse().slice(0, 7).forEach(function (d) { daysToShow.add(d); });
-
-          if (periods.askExtractDetail && periods.months.length > 0 && periods.months.length <= 2) {
+          Object.keys(dayMap).sort().reverse().slice(0, 10).forEach(function (d) { daysToShow.add(d); });
+          if (periods.months.length > 0 && periods.months.length <= 2) {
             Object.keys(dayMap).forEach(function (d) {
               if (periods.months.includes(d.substring(0, 7))) daysToShow.add(d);
             });
           }
-
           const dayLines = Array.from(daysToShow).sort().reverse().slice(0, 31).map(function (d) {
             const x = dayMap[d] || { orders: 0, gross: 0, rev: 0, ck: 0, tm: 0, exp: 0 };
             return '- ' + d + ': ' + x.orders + ' đơn | DS=' + fmtVnd(x.gross) + ' | Thu=' + fmtVnd(x.rev) + ' (CK ' + fmtVnd(x.ck) + ', TM ' + fmtVnd(x.tm) + ') | Chi=' + fmtVnd(x.exp);
@@ -11251,50 +11452,39 @@ window.calculateEmployeeSalary = async function() {
         }
 
         if ((periods.askExtractDetail || /chi phí|khoản chi|thu chi|dòng tiền/i.test(queryText)) && detailedExpensesForRequested.length > 0) {
-          lines.push('\n[CHI TIẾT KHOẢN CHI (' + targetMonthsForExp.join(', ') + ') - ' + detailedExpensesForRequested.length + ' khoản]:\n' +
-            detailedExpensesForRequested.slice(0, 30).join('\n'));
+          lines.push('\n[CHI TIẾT KHOẢN CHI (' + targetMonthsForExp.join(', ') + ')]:\n' + detailedExpensesForRequested.slice(0, 25).join('\n'));
         }
 
         if (/vip|khách|mua nhiều|chi nhiều/i.test(queryText)) {
-          const topVip = Object.values(customerMap)
-            .sort(function (a, b) { return b.paid - a.paid; })
-            .slice(0, 10)
+          const topVip = Object.values(customerMap).sort(function (a, b) { return b.paid - a.paid; }).slice(0, 10)
             .map(function (c, idx) { return (idx + 1) + '. ' + c.name + ' (' + c.phone + '): ' + c.count + ' đơn, đã TT ' + fmtVnd(c.paid); });
-          if (topVip.length > 0) {
-            lines.push('\n[TOP 10 KHÁCH VIP]:\n' + topVip.join('\n'));
-          }
+          if (topVip.length > 0) lines.push('\n[TOP 10 KHÁCH VIP]:\n' + topVip.join('\n'));
         }
 
         if (periods.askStaff && (data.users.length > 0 || data.timesheets.length > 0)) {
           const staffMonth = periods.months.length === 1 ? periods.months[0] : thisMonth;
-          const staffRows = data.users
-            .filter(function (u) { return u.role !== 'owner'; })
-            .map(function (u) {
-              const uTs = data.timesheets.filter(function (t) { return t.username === u.username && String(t.date || '').startsWith(staffMonth); });
-              const uSch = data.schedules.filter(function (s) { return s.username === u.username && String(s.date || '').startsWith(staffMonth); });
-              const daysIn = new Set(uTs.filter(function (t) { return t.type === 'in'; }).map(function (t) { return t.date; })).size;
-              const approved = uSch.filter(function (s) { return s.status === 'approved'; }).length;
-              const pending = uSch.filter(function (s) { return s.status === 'pending'; }).length;
-              return '- ' + (u.name || u.username) + ' (' + (u.work_type || 'parttime') + '): check-in ' + daysIn + ' ngày, lịch duyệt ' + approved + ', chờ duyệt ' + pending;
-            });
-          if (staffRows.length > 0) {
-            lines.push('\n[NHÂN SỰ & CHẤM CÔNG THÁNG ' + staffMonth + ']:\n' + staffRows.join('\n'));
-          }
+          const staffRows = data.users.filter(function (u) { return u.role !== 'owner'; }).map(function (u) {
+            const uTs = data.timesheets.filter(function (t) { return t.username === u.username && String(t.date || '').startsWith(staffMonth); });
+            const uSch = data.schedules.filter(function (s) { return s.username === u.username && String(s.date || '').startsWith(staffMonth); });
+            const daysIn = new Set(uTs.filter(function (t) { return t.type === 'in'; }).map(function (t) { return t.date; })).size;
+            return '- ' + (u.name || u.username) + ': check-in ' + daysIn + ' ngày, lịch duyệt ' + uSch.filter(function (s) { return s.status === 'approved'; }).length;
+          });
+          if (staffRows.length > 0) lines.push('\n[NHÂN SỰ THÁNG ' + staffMonth + ']:\n' + staffRows.join('\n'));
         }
       }
 
-      lines.push('\n[ĐƠN QUÁ HẠN >= 4 NGÀY (' + overdueList.length + ')]:\n' + (overdueList.slice(0, 15).join('\n') || 'Không có'));
-      lines.push('\n[ĐÃ XONG CHỜ KHÁCH LẤY (' + waitingList.length + ')]: ' + (waitingList.slice(0, 15).join('; ') || 'Không có'));
-      lines.push('[ĐƠN THIẾU ẢNH AFTER (' + missingAfterList.length + ')]: ' + (missingAfterList.slice(0, 15).join(', ') || 'Không có'));
-      lines.push('[ĐƠN ĐANG LÀM CÓ GHI CHÚ / PHÁT SINH (' + noteExtraList.length + ')]: ' + (noteExtraList.slice(0, 12).join('; ') || 'Không có'));
-
-      if (matchedOrders.length > 0) {
-        lines.push('\n[CHI TIẾT ĐƠN HÀNG KHỚP CÂU HỎI]:\n' + matchedOrders.slice(0, 10).join('\n'));
-      }
+      lines.push('\n[ĐƠN QUÁ HẠN >= 4 NGÀY (' + overdueList.length + ')]:\n' + (overdueList.slice(0, 12).join('\n') || 'Không có'));
+      lines.push('[ĐÃ XONG CHỜ LẤY (' + waitingList.length + ')]: ' + (waitingList.slice(0, 12).join('; ') || 'Không có'));
+      lines.push('[THIẾU ẢNH AFTER (' + missingAfterList.length + ')]: ' + (missingAfterList.slice(0, 12).join(', ') || 'Không có'));
+      lines.push('[GHI CHÚ / PHÁT SINH (' + noteExtraList.length + ')]: ' + (noteExtraList.slice(0, 10).join('; ') || 'Không có'));
+      if (matchedOrders.length > 0) lines.push('\n[ĐƠN KHỚP CÂU HỎI]:\n' + matchedOrders.slice(0, 8).join('\n'));
 
       return lines.join('\n');
     }
 
+    // =========================================================================
+    // 4. HIỂN THỊ TIN NHẮN, THẺ EXCEL & THẺ TỰ LƯU BỘ NHỚ
+    // =========================================================================
     function formatReply(text) {
       const rawLines = String(text || '').split('\n');
       let html = '';
@@ -11326,44 +11516,60 @@ window.calculateEmployeeSalary = async function() {
           continue;
         }
 
-        if (/^###\s+/.test(line)) {
-          html += '<div class="font-bold text-[#083A9C] mt-2 mb-0.5">' + inlineFmt(line.replace(/^###\s+/, '')) + '</div>';
-        } else if (/^##\s+/.test(line)) {
-          html += '<div class="font-bold text-[#0B192C] text-[13px] mt-2 mb-0.5">' + inlineFmt(line.replace(/^##\s+/, '')) + '</div>';
-        } else if (/^[-*•]\s+/.test(line)) {
-          html += '<div>• ' + inlineFmt(line.replace(/^[-*•]\s+/, '')) + '</div>';
-        } else if (line === '') {
-          html += '<div class="h-1.5"></div>';
-        } else {
-          html += '<div>' + inlineFmt(line) + '</div>';
-        }
+        if (/^###\s+/.test(line)) html += '<div class="font-bold text-[#083A9C] mt-2 mb-0.5">' + inlineFmt(line.replace(/^###\s+/, '')) + '</div>';
+        else if (/^##\s+/.test(line)) html += '<div class="font-bold text-[#0B192C] text-[13px] mt-2 mb-0.5">' + inlineFmt(line.replace(/^##\s+/, '')) + '</div>';
+        else if (/^[-*•]\s+/.test(line)) html += '<div>• ' + inlineFmt(line.replace(/^[-*•]\s+/, '')) + '</div>';
+        else if (line === '') html += '<div class="h-1.5"></div>';
+        else html += '<div>' + inlineFmt(line) + '</div>';
         i++;
       }
       return html;
     }
 
-    function appendBotMessage(rawReply, st, canSeeMoney) {
+    async function appendBotMessage(rawReply, st, canSeeMoney) {
       const box = document.getElementById('tgsAiMessages');
-      if (!box) return;
+      if (!box) return '';
 
-      // Tách lệnh xuất Excel ẩn [[EXPORT_EXCEL:{...}]] nếu AI trả về
       let exportSpec = null;
+      let memorySpec = null;
       let cleanText = String(rawReply || '');
+
       const exportMatch = cleanText.match(/\[\[EXPORT_EXCEL:(\{[\s\S]*?\})\]\]/);
       if (exportMatch) {
         cleanText = cleanText.replace(exportMatch[0], '').trim();
-        try {
-          exportSpec = JSON.parse(exportMatch[1]);
-        } catch (e) {
-          console.warn('Lỗi parse lệnh Excel:', e);
-        }
+        try { exportSpec = JSON.parse(exportMatch[1]); } catch (e) {}
+      }
+
+      const memMatch = cleanText.match(/\[\[SAVE_MEMORY:(\{[\s\S]*?\})\]\]/);
+      if (memMatch) {
+        cleanText = cleanText.replace(memMatch[0], '').trim();
+        try { memorySpec = JSON.parse(memMatch[1]); } catch (e) {}
       }
 
       const botEl = document.createElement('div');
       botEl.className = 'tgs-ai-bot';
-      botEl.innerHTML = formatReply(cleanText || 'Đã chuẩn bị xong file Excel cho bạn!');
+      botEl.innerHTML = formatReply(cleanText || 'Đã hoàn thành yêu cầu của bạn!');
 
-      // Nếu có lệnh xuất Excel & người dùng có quyền -> tạo thẻ tải file .xlsx 1 chạm
+      // Nếu AI nhận lệnh ghi nhớ từ Chủ/Quản lý -> tự động lưu vào Supabase ai_memory
+      if (memorySpec && memorySpec.content && canSeeMoney) {
+        const saved = await saveMemoryRuleToDB(memorySpec.category || 'Nghiệp vụ', memorySpec.content);
+        const toast = document.createElement('div');
+        toast.className = 'tgs-ai-mem-toast';
+        if (saved.ok) {
+          toast.innerHTML = '<span>🧠 Đã lưu vào Bộ nhớ AI (' + safeEscape(memorySpec.category || 'Nghiệp vụ') + ')</span>';
+          const openBtn = document.createElement('button');
+          openBtn.type = 'button';
+          openBtn.className = 'underline text-[#083A9C] shrink-0';
+          openBtn.innerText = 'Xem sổ tay';
+          openBtn.onclick = function () { window.tgsToggleTrainPanel(true); };
+          toast.appendChild(openBtn);
+        } else {
+          toast.innerHTML = '<span class="text-red-600">Chưa lưu được bộ nhớ: ' + safeEscape(saved.error || '') + '</span>';
+        }
+        botEl.appendChild(toast);
+      }
+
+      // Nếu AI tạo lệnh xuất Excel -> đóng gói file .xlsx từ sổ cái gốc
       if (exportSpec && canSeeMoney) {
         const bundle = buildExcelSheetsFromSpec(exportSpec, st);
         const card = document.createElement('div');
@@ -11419,11 +11625,15 @@ window.calculateEmployeeSalary = async function() {
       return cleanText;
     }
 
+    // =========================================================================
+    // 5. ĐÓNG/MỞ BONG BÓNG & GỬI TIN NHẮN
+    // =========================================================================
     function syncVisibility() {
       const bubble = document.getElementById('tgsAiBubble');
       const badge = document.getElementById('tgsAiBadge');
       const overlay = document.getElementById('tgsAiOverlay');
       const authScreen = document.getElementById('authScreen');
+      const trainBtn = document.getElementById('tgsAiTrainTabBtn');
       if (!bubble) return;
 
       const isTracking = window.location.hash.startsWith('#track=');
@@ -11431,6 +11641,10 @@ window.calculateEmployeeSalary = async function() {
       const authVisible = authScreen && !authScreen.classList.contains('hidden') && authScreen.offsetParent !== null;
 
       bubble.style.display = (!isTracking && !isOpen && !authVisible) ? 'flex' : 'none';
+      if (trainBtn) {
+        if (isManagerRole()) trainBtn.classList.remove('hidden');
+        else trainBtn.classList.add('hidden');
+      }
 
       const st = getAppState();
       if (badge && st && Array.isArray(st.orders)) {
@@ -11456,10 +11670,12 @@ window.calculateEmployeeSalary = async function() {
       if (show) {
         overlay.style.display = 'flex';
         if (bubble) bubble.style.display = 'none';
+        syncVisibility();
+        loadAIMemory(false);
         setTimeout(function () {
           overlay.classList.add('open');
           const input = document.getElementById('tgsAiInput');
-          if (input && window.innerWidth >= 768) input.focus();
+          if (input && window.innerWidth >= 768 && !isTrainPanelOpen) input.focus();
         }, 15);
       } else {
         overlay.classList.remove('open');
@@ -11476,7 +11692,7 @@ window.calculateEmployeeSalary = async function() {
       box.innerHTML =
         '<div class="tgs-ai-bot">' +
         'Chào bạn! Mình là <strong>Trợ lý AI Trạm Giày Sạch</strong>.<br>' +
-        'Bạn có thể yêu cầu <strong>xuất file Excel (.xlsx)</strong> danh sách đơn hàng, khách hàng, doanh thu/doanh số theo ngày, chi phí — hoặc hỏi bất kỳ vấn đề nào của cửa hàng và ngoài lề.' +
+        'Bạn có thể bấm <strong>🧠 Dạy AI</strong> ở góc trên (hoặc nhắn <em>"Ghi nhớ: ..."</em>) để dạy quy tắc riêng của tiệm, và yêu cầu <strong>xuất Excel (.xlsx)</strong> theo mọi điều kiện ngày thanh toán, ngày tạo đơn, dịch vụ hay khách hàng.' +
         '</div>';
     }
 
@@ -11487,7 +11703,11 @@ window.calculateEmployeeSalary = async function() {
       archiveCache.expenses = [];
       archiveCache.timesheets = [];
       archiveCache.schedules = [];
+      memoryCache.loaded = false;
+      memoryCache.items = [];
+      if (isTrainPanelOpen) window.tgsToggleTrainPanel(false);
       renderWelcome();
+      loadAIMemory(true);
     };
 
     window.tgsQuickAskAI = function (promptText) {
@@ -11504,9 +11724,7 @@ window.calculateEmployeeSalary = async function() {
 
       const text = input.value.trim();
       if (!text) return;
-      if (!navigator.onLine) {
-        return notifyUser('📶 Mất kết nối', 'Trợ lý AI cần có mạng Internet để trả lời.');
-      }
+      if (!navigator.onLine) return notifyUser('📶 Mất kết nối', 'Trợ lý AI cần có mạng Internet để trả lời.');
 
       isThinking = true;
       input.value = '';
@@ -11538,9 +11756,13 @@ window.calculateEmployeeSalary = async function() {
         const canSeeMoney = (role === 'owner' || role === 'manager');
         const periods = extractRequestedPeriods(text, new Date());
 
-        await ensureArchiveIfNeeded(client, st, periods, canSeeMoney);
+        await Promise.all([
+          loadAIMemory(false),
+          ensureArchiveIfNeeded(client, st, periods, canSeeMoney)
+        ]);
 
         const contextSummary = buildFullShopContext(text, st);
+        const customMemory = compileActiveMemoryText();
 
         const res = await fetch('/api/ai-chat', {
           method: 'POST',
@@ -11552,6 +11774,7 @@ window.calculateEmployeeSalary = async function() {
             message: text,
             history: chatHistory,
             contextSummary: contextSummary,
+            customMemory: customMemory,
             role: role
           })
         });
@@ -11568,15 +11791,13 @@ window.calculateEmployeeSalary = async function() {
 
         const rawText = await res.text();
         let data = {};
-        try {
-          data = JSON.parse(rawText);
-        } catch (e) {
+        try { data = JSON.parse(rawText); } catch (e) {
           throw new Error('Server báo lỗi (HTTP ' + res.status + '): ' + rawText.slice(0, 140));
         }
         if (!res.ok || data.error) throw new Error(data.error || ('HTTP ' + res.status));
 
         typingEl.remove();
-        const savedReply = appendBotMessage(data.reply, st, canSeeMoney);
+        const savedReply = await appendBotMessage(data.reply, st, canSeeMoney);
 
         chatHistory.push({ role: 'user', text: text });
         chatHistory.push({ role: 'assistant', text: savedReply });
@@ -11598,8 +11819,7 @@ window.calculateEmployeeSalary = async function() {
       const bubble = document.getElementById('tgsAiBubble');
       if (!bubble) return;
 
-      let dragging = false;
-      let moved = false;
+      let dragging = false, moved = false;
       let startX = 0, startY = 0, origLeft = 0, origTop = 0;
 
       function getXY(e) {
@@ -11608,8 +11828,7 @@ window.calculateEmployeeSalary = async function() {
       }
 
       function onDown(e) {
-        dragging = true;
-        moved = false;
+        dragging = true; moved = false;
         const pt = getXY(e);
         startX = pt.x; startY = pt.y;
         const rect = bubble.getBoundingClientRect();
