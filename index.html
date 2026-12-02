@@ -10586,110 +10586,7 @@ window.calculateEmployeeSalary = async function() {
     return safe;
   }
 
-  // 2. BỘ NÃO TÓM LƯỢC TOÀN BỘ VẤN ĐỀ ĐƠN HÀNG TRONG APP
-  function buildOrderIntelligenceSnapshot(userQuery = '') {
-    const now = new Date();
-    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    const orders = Array.isArray(state.orders) ? state.orders : [];
-    const role = state.role || 'staff';
-    const catMap = { CLEAN: 'Vệ sinh', SOLE: 'Thay đế', STAIN: 'Tẩy ố', REPAINT: 'Repaint', GLUE: 'Dán đế' };
-
-    const counts = { RECEIVED: 0, PROCESSING: 0, PROCESSED: 0, PAID: 0, DELIVERED: 0 };
-    const pendingSvc = { CLEAN: 0, SOLE: 0, STAIN: 0, REPAINT: 0, GLUE: 0, KHAC: 0 };
-    const urgentOrders = [];
-    const processedWaiting = [];
-    const missingAfterOrders = [];
-    const notedOrExtraOrders = [];
-
-    let grossToday = 0, revToday = 0, ordersToday = 0;
-
-    orders.forEach(o => {
-      if (counts[o.status] !== undefined) counts[o.status]++;
-      const totalAmt = Number(o.total || 0) + Number(o.extraFeeVal || 0);
-      const orderDateStr = String(o.date || '').substring(0, 10);
-      const payDateStr = String(o.payment_date || o.date || '').substring(0, 10);
-      const diffDays = Math.floor((now - new Date(orderDateStr)) / 86400000);
-
-      if (orderDateStr === todayStr) { grossToday += totalAmt; ordersToday++; }
-      if (payDateStr === todayStr && (o.status === 'PAID' || o.status === 'DELIVERED')) revToday += totalAmt;
-
-      // Đếm dịch vụ chưa làm xong
-      if (o.status === 'RECEIVED' || o.status === 'PROCESSING') {
-        (o.items || []).forEach(it => {
-          if (it.status !== 'PROCESSED') {
-            const svc = (state.services || []).find(s => s.id === it.id);
-            const cat = (svc && pendingSvc[svc.category] !== undefined) ? svc.category : 'KHAC';
-            pendingSvc[cat] += (Number(it.qty) || 1);
-          }
-        });
-      }
-
-      // Kiểm tra đủ ảnh After
-      const reqAfter = (o.shoes && o.shoes.length > 0)
-        ? o.shoes.reduce((acc, s) => acc + Math.max((s.images || []).length, 1), 0)
-        : Math.max((o.images || []).length, 1);
-      const validAfter = (o.imagesAfter || []).filter(u => u && u.trim() !== '').length;
-      const isEnoughAfter = validAfter >= reqAfter && reqAfter > 0;
-
-      const svcText = (o.items || []).map(i => `${i.name}(x${i.qty})`).join(', ');
-
-      if (['RECEIVED', 'PROCESSING'].includes(o.status) && diffDays >= 4) {
-        urgentOrders.push(`- ${o.id} | ${o.customer.name} (${o.customer.phone}) | Trễ ${diffDays} ngày | DV: ${svcText} | Lý do trễ: ${o.delayNote || 'Chưa ghi chú'}`);
-      }
-      if (o.status === 'PROCESSED') {
-        processedWaiting.push(`- ${o.id} | ${o.customer.name} | Chờ lấy ${diffDays} ngày | Ảnh After: ${isEnoughAfter ? 'Đủ' : `Thiếu (${validAfter}/${reqAfter})`} | Tổng: ${totalAmt.toLocaleString('vi-VN')}đ`);
-        if (!isEnoughAfter) {
-          missingAfterOrders.push(`${o.id} (${o.customer.name}: ${validAfter}/${reqAfter} ảnh)`);
-        }
-      }
-      if (['RECEIVED', 'PROCESSING'].includes(o.status) && ((o.customer.note && o.customer.note.trim()) || o.extraFeeVal)) {
-        notedOrExtraOrders.push(`- ${o.id} | ${o.customer.name} | Ghi chú: "${o.customer.note || 'Không'}" | Phát sinh: ${o.extraFeeVal ? (o.extraFeeVal.toLocaleString('vi-VN') + 'đ - ' + (o.extraFeeReason || '')) : '0'}`);
-      }
-    });
-
-    // Tra cứu sâu nếu câu hỏi nhắc đích danh mã đơn, SĐT hoặc tên khách
-    const qClean = userQuery.toLowerCase().trim();
-    const qDigits = qClean.replace(/\D/g, '');
-    const matchedDeep = [];
-    if (qClean.length >= 3) {
-      orders.forEach(o => {
-        const idHit = qClean.includes(String(o.id || '').toLowerCase());
-        const phoneClean = String(o.customer.phone || '').replace(/\D/g, '');
-        const phoneHit = qDigits.length >= 6 && phoneClean.includes(qDigits);
-        const nameHit = o.customer.name && o.customer.name.length >= 3 && qClean.includes(o.customer.name.toLowerCase());
-        if (idHit || phoneHit || nameHit) {
-          matchedDeep.push(
-            `• ${o.id} | Ngày: ${o.date} | Khách: ${o.customer.name} - ${o.customer.phone} | TT: ${o.status} | Tổng: ${(Number(o.total || 0) + Number(o.extraFeeVal || 0)).toLocaleString('vi-VN')}đ | Ghi chú: "${o.customer.note || ''}" | Lý do trễ: "${o.delayNote || ''}" | Chi tiết DV: ${(o.items || []).map(i => `${i.name} x${i.qty} [${i.status || 'RECEIVED'}]`).join('; ')}`
-          );
-        }
-      });
-    }
-
-    const lines = [
-      `Ngày hiện tại: ${todayStr} | Tổng đơn đang tải trên app: ${orders.length}`,
-      `Trạng thái đơn: Mới nhận=${counts.RECEIVED}, Đang làm=${counts.PROCESSING}, Đã xong chờ lấy=${counts.PROCESSED}, Đã thanh toán=${counts.PAID}, Đã trả=${counts.DELIVERED}`,
-      `Số lượng dịch vụ chưa làm xong: Vệ sinh=${pendingSvc.CLEAN}, Thay đế=${pendingSvc.SOLE}, Tẩy ố=${pendingSvc.STAIN}, Repaint=${pendingSvc.REPAINT}, Dán đế=${pendingSvc.GLUE}`,
-      `Đơn hôm nay: ${ordersToday} đơn`
-    ];
-
-    // Chỉ cung cấp tài chính cho Chủ/Quản lý
-    if (role === 'owner' || role === 'manager') {
-      const monthPrefix = todayStr.substring(0, 7);
-      const monthExp = (state.expenses || []).filter(e => String(e.date || '').startsWith(monthPrefix)).reduce((s, e) => s + Number(e.amount || 0), 0);
-      lines.push(`Tài chính hôm nay: Doanh số=${grossToday.toLocaleString('vi-VN')}đ | Doanh thu thực thu=${revToday.toLocaleString('vi-VN')}đ | Chi phí tháng ${monthPrefix}=${monthExp.toLocaleString('vi-VN')}đ`);
-    }
-
-    lines.push(`\n[ĐƠN QUÁ HẠN >= 4 NGÀY CHƯA XONG (${urgentOrders.length} đơn, hiện tối đa 25)]:\n${urgentOrders.slice(0, 25).join('\n') || 'Không có'}`);
-    lines.push(`\n[ĐƠN ĐÃ XONG CHỜ KHÁCH LẤY (${processedWaiting.length} đơn, hiện tối đa 20)]:\n${processedWaiting.slice(0, 20).join('\n') || 'Không có'}`);
-    lines.push(`\n[ĐƠN ĐÃ XONG NHƯNG THIẾU ẢNH AFTER (${missingAfterOrders.length})]: ${missingAfterOrders.slice(0, 20).join(', ') || 'Không có'}`);
-    lines.push(`\n[ĐƠN ĐANG LÀM CÓ GHI CHÚ / PHÁT SINH (${notedOrExtraOrders.length}, hiện tối đa 15)]:\n${notedOrExtraOrders.slice(0, 15).join('\n') || 'Không có'}`);
-
-    if (matchedDeep.length > 0) {
-      lines.push(`\n[CHI TIẾT ĐƠN HÀNG KHỚP CÂU HỎI]:\n${matchedDeep.slice(0, 10).join('\n')}`);
-    }
-
-    return lines.join('\n');
-  }
+  
 
   // 3. Gửi câu hỏi lên Cloudflare Worker (tự làm mới token nếu 401)
   async function sendAIChatMessage(isRetry = false) {
@@ -10708,7 +10605,6 @@ window.calculateEmployeeSalary = async function() {
     input.value = '';
     if (sendBtn) sendBtn.disabled = true;
 
-    // Hiện tin nhắn người dùng
     if (!isRetry) {
       const userEl = document.createElement('div');
       userEl.className = 'ai-msg-user';
@@ -10716,7 +10612,6 @@ window.calculateEmployeeSalary = async function() {
       box.appendChild(userEl);
     }
 
-    // Hiện hiệu ứng AI đang gõ
     const typingEl = document.createElement('div');
     typingEl.className = 'ai-msg-bot ai-typing-dots';
     typingEl.innerHTML = '<span></span><span></span><span></span>';
@@ -10727,7 +10622,6 @@ window.calculateEmployeeSalary = async function() {
       let { data: { session } } = await supabaseClient.auth.getSession();
       if (!session) throw new Error("Bạn chưa đăng nhập hoặc phiên đã hết hạn.");
 
-      const snapshot = buildOrderIntelligenceSnapshot(text);
       const res = await fetch(`${WORKER_API_URL}/ai-chat`, {
         method: 'POST',
         headers: {
@@ -10736,9 +10630,7 @@ window.calculateEmployeeSalary = async function() {
         },
         body: JSON.stringify({
           message: text,
-          history: aiChatHistory,
-          snapshot: snapshot,
-          role: state.role || 'staff'
+          history: aiChatHistory
         })
       });
 
@@ -10777,8 +10669,6 @@ window.calculateEmployeeSalary = async function() {
       box.scrollTop = box.scrollHeight;
     }
   }
-
-  window.addEventListener('DOMContentLoaded', initAIBubble);
 </script>
 </body>
 </html>
