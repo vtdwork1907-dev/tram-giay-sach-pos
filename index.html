@@ -10584,6 +10584,80 @@ window.calculateEmployeeSalary = async function() {
     return safe;
   }
 
+  function buildLightContextSummary(queryText) {
+    if (typeof state === 'undefined' || !state) return '';
+    const orders = Array.isArray(state.orders) ? state.orders : [];
+    const role = state.role || 'staff';
+    const canSeeMoney = (role === 'owner' || role === 'manager');
+
+    // Chuẩn hóa ngày trong câu hỏi (VD: 1/12/2026 hoặc 01-12-2026 -> 2026-12-01)
+    const targetDates = new Set();
+    const dmy = queryText.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\b/);
+    if (dmy) {
+      targetDates.add(`${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`);
+    }
+    const ymd = queryText.match(/\b(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})\b/);
+    if (ymd) {
+      targetDates.add(`${ymd[1]}-${ymd[2].padStart(2, '0')}-${ymd[3].padStart(2, '0')}`);
+    }
+
+    const now = new Date();
+    const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const todayStr = fmt(now);
+    const yest = new Date(now); yest.setDate(yest.getDate() - 1);
+    const yestStr = fmt(yest);
+    if (/hôm qua/i.test(queryText)) targetDates.add(yestStr);
+    if (/hôm nay/i.test(queryText)) targetDates.add(todayStr);
+
+    let overdue = 0, waitingPick = 0, missingAfter = 0;
+    const dayMap = {};
+
+    const getDay = (k) => {
+      if (!dayMap[k]) dayMap[k] = { count: 0, gross: 0, rev: 0 };
+      return dayMap[k];
+    };
+
+    orders.forEach(o => {
+      const amt = (Number(o.total) || 0) + (Number(o.extraFeeVal) || 0);
+      const dStr = String(o.date || '').substring(0, 10);
+      const diffDays = dStr ? Math.floor((now - new Date(dStr)) / 86400000) : 0;
+
+      if (['RECEIVED', 'PROCESSING'].includes(o.status) && diffDays >= 4) overdue++;
+      if (o.status === 'PROCESSED') {
+        waitingPick++;
+        const reqAfter = (o.shoes && o.shoes.length)
+          ? o.shoes.reduce((s, x) => s + Math.max((x.images || []).length, 1), 0)
+          : Math.max((o.images || []).length, 1);
+        const curAfter = (o.imagesAfter || []).filter(u => u && String(u).trim()).length;
+        if (curAfter < reqAfter) missingAfter++;
+      }
+
+      if (canSeeMoney && dStr) {
+        const g = getDay(dStr);
+        g.count++;
+        g.gross += amt;
+        if (o.status === 'PAID' || o.status === 'DELIVERED') {
+          const payStr = String(o.payment_date || dStr).substring(0, 10);
+          getDay(payStr).rev += amt;
+        }
+      }
+    });
+
+    const lines = [
+      `Hôm nay: ${todayStr}, Hôm qua: ${yestStr}. Đơn đang có trên máy: ${orders.length}.`,
+      `Tồn đọng: Quá hạn >=4 ngày=${overdue}, Đã xong chờ lấy=${waitingPick}, Thiếu ảnh After=${missingAfter}.`
+    ];
+
+    if (canSeeMoney && targetDates.size > 0) {
+      targetDates.forEach(dt => {
+        const info = dayMap[dt] || { count: 0, gross: 0, rev: 0 };
+        lines.push(`Ngày ${dt}: ${info.count} đơn tạo | Doanh số=${info.gross.toLocaleString('vi-VN')}đ | Doanh thu thực thu=${info.rev.toLocaleString('vi-VN')}đ.`);
+      });
+    }
+
+    return lines.join('\n');
+  }
+
   async function sendAIChatMessage(isRetry = false) {
     const input = document.getElementById('aiChatInput');
     const box = document.getElementById('aiChatMessages');
@@ -10617,7 +10691,7 @@ window.calculateEmployeeSalary = async function() {
       let { data: { session } } = await supabaseClient.auth.getSession();
       if (!session) throw new Error("Bạn chưa đăng nhập hoặc phiên đã hết hạn.");
 
-      const res = await fetch(`/api/ai-chat`, {
+      const res = await fetch('/api/ai-chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -10625,7 +10699,9 @@ window.calculateEmployeeSalary = async function() {
         },
         body: JSON.stringify({
           message: text,
-          history: aiChatHistory
+          history: aiChatHistory,
+          contextSummary: buildLightContextSummary(text),
+          role: (typeof state !== 'undefined' && state.role) ? state.role : 'staff'
         })
       });
 
@@ -10650,8 +10726,7 @@ window.calculateEmployeeSalary = async function() {
 
       aiChatHistory.push({ role: 'user', text });
       aiChatHistory.push({ role: 'assistant', text: data.reply });
-      if (aiChatHistory.length > 12) aiChatHistory = aiChatHistory.slice(-12);
-
+      if (aiChatHistory.length > 8) aiChatHistory = aiChatHistory.slice(-8);
     } catch (err) {
       typingEl.remove();
       const errEl = document.createElement('div');
@@ -10663,12 +10738,6 @@ window.calculateEmployeeSalary = async function() {
       if (sendBtn) sendBtn.disabled = false;
       box.scrollTop = box.scrollHeight;
     }
-  }
-
-  if (document.readyState === 'loading') {
-    window.addEventListener('DOMContentLoaded', initAIBubble);
-  } else {
-    initAIBubble();
   }
 </script>
 </body>
