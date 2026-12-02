@@ -10417,17 +10417,15 @@ window.calculateEmployeeSalary = async function() {
 
 <script>
   // =========================================================================
-  // LOGIC BONG BÓNG CHAT AI + BỘ NÃO TÓM LƯỢC ĐƠN HÀNG
+  // LOGIC BONG BÓNG CHAT AI (ĐÃ RÚT GỌN DÙNG FUNCTION CALLING TRÊN WORKER)
   // =========================================================================
   let aiChatHistory = [];
   let isAIThinking = false;
 
-  // 1. Khởi tạo bong bóng kéo thả kiểu Android Messenger
   function initAIBubble() {
     const bubble = document.getElementById('aiChatBubble');
     if (!bubble) return;
 
-    // Ẩn nếu đang ở trang tra cứu khách hàng (#track=)
     if (window.location.hash.startsWith('#track=')) {
       bubble.style.display = 'none';
       return;
@@ -10438,7 +10436,9 @@ window.calculateEmployeeSalary = async function() {
     let startX = 0, startY = 0;
     let origLeft = 0, origTop = 0;
 
-    const getPoint = (e) => e.touches ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : { x: e.clientX, y: e.clientY };
+    const getPoint = (e) => e.touches
+      ? { x: e.touches[0].clientX, y: e.touches[0].clientY }
+      : { x: e.clientX, y: e.clientY };
 
     const onStart = (e) => {
       isPointerDown = true;
@@ -10484,7 +10484,6 @@ window.calculateEmployeeSalary = async function() {
         return;
       }
 
-      // Tự hít vào cạnh trái hoặc cạnh phải màn hình giống Messenger
       const rect = bubble.getBoundingClientRect();
       const midX = rect.left + rect.width / 2;
       const snapLeft = midX < window.innerWidth / 2 ? 10 : (window.innerWidth - rect.width - 10);
@@ -10501,7 +10500,7 @@ window.calculateEmployeeSalary = async function() {
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onEnd);
 
-    // Đồng bộ hiển thị bong bóng & chấm đỏ cảnh báo đơn quá hạn
+    syncAIBubbleVisibility();
     setInterval(syncAIBubbleVisibility, 1500);
     renderAIChatWelcome();
   }
@@ -10512,7 +10511,7 @@ window.calculateEmployeeSalary = async function() {
     const overlay = document.getElementById('aiChatOverlay');
     if (!bubble) return;
 
-    const isLoggedIn = !!(state && state.currentUser);
+    const isLoggedIn = (typeof state !== 'undefined' && state && !!state.currentUser);
     const isTracking = window.location.hash.startsWith('#track=');
     const isWindowOpen = overlay && overlay.style.display === 'flex';
 
@@ -10562,7 +10561,7 @@ window.calculateEmployeeSalary = async function() {
     box.innerHTML = `
       <div class="ai-msg-bot">
         Chào bạn! Mình là <strong>Trợ lý AI Trạm Giày Sạch</strong>.<br>
-        Mình đã kết nối trực tiếp với kho đơn hiện tại. Bạn có thể bấm nhanh các nút phía trên hoặc hỏi bất kỳ điều gì (tra đơn <strong>BON-...</strong>, tổng hợp tồn đọng, mẹo spa giày, soạn tin nhắn...).
+        Mình đã kết nối trực tiếp với toàn bộ dữ liệu trên máy chủ. Bạn có thể hỏi doanh số/doanh thu bất kỳ ngày tháng nào, tra đơn <strong>BON-...</strong>, tổng hợp tồn đọng, chấm công hoặc bất kỳ kiến thức nào bên ngoài.
       </div>`;
   }
 
@@ -10577,18 +10576,14 @@ window.calculateEmployeeSalary = async function() {
     sendAIChatMessage();
   }
 
-  // Format đơn giản hỗ trợ **in đậm** và xuống dòng an toàn chống XSS
   function formatAIMessageHtml(text) {
-    let safe = escapeHtml(text || '');
+    let safe = typeof escapeHtml === 'function' ? escapeHtml(text || '') : String(text || '');
     safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
     safe = safe.replace(/^\s*[-*]\s+/gm, '• ');
     safe = safe.replace(/\n/g, '<br>');
     return safe;
   }
 
-  
-
-  // 3. Gửi câu hỏi lên Cloudflare Worker (tự làm mới token nếu 401)
   async function sendAIChatMessage(isRetry = false) {
     const input = document.getElementById('aiChatInput');
     const box = document.getElementById('aiChatMessages');
@@ -10661,13 +10656,19 @@ window.calculateEmployeeSalary = async function() {
       typingEl.remove();
       const errEl = document.createElement('div');
       errEl.className = 'ai-msg-bot text-red-600 border-red-200 bg-red-50';
-      errEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> Không thể kết nối AI: ${escapeHtml(err.message)}`;
+      errEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> Không thể kết nối AI: ${typeof escapeHtml === 'function' ? escapeHtml(err.message) : err.message}`;
       box.appendChild(errEl);
     } finally {
       isAIThinking = false;
       if (sendBtn) sendBtn.disabled = false;
       box.scrollTop = box.scrollHeight;
     }
+  }
+
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', initAIBubble);
+  } else {
+    initAIBubble();
   }
 </script>
 </body>
