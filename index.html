@@ -10202,5 +10202,583 @@ window.calculateEmployeeSalary = async function() {
             </div>
         </div>
     </div>
+    <!-- ========================================================================= -->
+<!-- TRỢ LÝ AI NỔI KIỂU BONG BÓNG MESSENGER (TRẠM GIÀY SẠCH)                   -->
+<!-- ========================================================================= -->
+<style>
+  /* Bong bóng nổi kiểu Messenger */
+  #aiChatBubble {
+    position: fixed;
+    right: 14px;
+    bottom: 96px;
+    width: 54px;
+    height: 54px;
+    border-radius: 9999px !important;
+    background: linear-gradient(135deg, #0B192C 0%, #083A9C 100%) !important;
+    color: #fff;
+    display: none; /* Tự hiện sau khi đăng nhập */
+    align-items: center;
+    justify-content: center;
+    z-index: 99980;
+    box-shadow: 0 10px 28px rgba(8, 58, 156, 0.42), 0 0 0 2px rgba(255, 255, 255, 0.85) !important;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    transition: left 0.25s cubic-bezier(0.22, 1, 0.36, 1), top 0.25s cubic-bezier(0.22, 1, 0.36, 1), transform 0.15s ease;
+  }
+  #aiChatBubble.dragging {
+    transition: none !important;
+    cursor: grabbing;
+    transform: scale(1.06);
+  }
+  #aiChatBubbleBadge {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 9999px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+
+  /* Cửa sổ khung chat AI */
+  #aiChatOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99985;
+    background: rgba(11, 25, 44, 0.35);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px;
+  }
+  @media (min-width: 768px) {
+    #aiChatOverlay {
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 20px;
+      background: transparent;
+      backdrop-filter: none;
+      pointer-events: none;
+    }
+  }
+  #aiChatWindow {
+    width: 100%;
+    max-width: 420px;
+    height: 76vh;
+    max-height: 600px;
+    background: #f8fafc;
+    border-radius: 26px !important;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 20px 60px rgba(11, 25, 44, 0.28);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    pointer-events: auto;
+    transform: translateY(24px) scale(0.96);
+    opacity: 0;
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+  }
+  #aiChatOverlay.open #aiChatWindow {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  .ai-msg-user {
+    background: linear-gradient(135deg, #0B192C 0%, #083A9C 100%);
+    color: #fff;
+    border-radius: 18px 18px 4px 18px;
+    padding: 9px 13px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    max-width: 85%;
+    align-self: flex-end;
+    word-break: break-word;
+    box-shadow: 0 4px 12px rgba(8, 58, 156, 0.18);
+  }
+  .ai-msg-bot {
+    background: #ffffff;
+    color: #1e293b;
+    border: 1px solid #e2e8f0;
+    border-radius: 18px 18px 18px 4px;
+    padding: 10px 13px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    max-width: 90%;
+    align-self: flex-start;
+    word-break: break-word;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  }
+  .ai-chip {
+    background: #ffffff !important;
+    color: #083A9C !important;
+    border: 1px solid #cbd5e1 !important;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 11px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .ai-chip:hover {
+    background: #eff6ff !important;
+    border-color: #38bdf8 !important;
+  }
+  .ai-typing-dots span {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #083A9C;
+    margin: 0 2px;
+    animation: aiBounce 1.2s infinite ease-in-out;
+  }
+  .ai-typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+  .ai-typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes aiBounce {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+</style>
+
+<!-- Bong bóng nổi -->
+<div id="aiChatBubble" title="Mở Trợ lý AI">
+  <i class="fa-solid fa-wand-magic-sparkles text-xl text-sky-300"></i>
+  <span id="aiChatBubbleBadge">0</span>
+</div>
+
+<!-- Khung chat mở ra khi bấm bong bóng -->
+<div id="aiChatOverlay" onclick="if(event.target === this) toggleAIChatWindow(false)">
+  <div id="aiChatWindow">
+    <!-- Header khung chat -->
+    <div class="bg-gradient-to-r from-[#0B192C] to-[#083A9C] text-white px-4 py-3 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-full bg-white/15 border border-white/25 flex items-center justify-center">
+          <i class="fa-solid fa-robot text-sky-300 text-base"></i>
+        </div>
+        <div>
+          <div class="font-bold text-sm leading-tight">Trợ Lý AI Trạm Giày</div>
+          <div class="text-[10px] text-sky-200 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
+            Đọc đơn trực tiếp • Hỏi gì cũng đáp
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="clearAIChatHistory()" class="w-8 h-8 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white text-xs" title="Làm mới đoạn chat">
+          <i class="fa-solid fa-rotate-right"></i>
+        </button>
+        <button type="button" onclick="toggleAIChatWindow(false)" class="w-8 h-8 flex items-center justify-center bg-white/15 hover:bg-red-500 text-white text-sm font-bold" title="Thu gọn thành bong bóng">
+          <i class="fa-solid fa-minus"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Thanh gợi ý nhanh 1 chạm -->
+    <div class="px-3 py-2 bg-slate-100/90 border-b border-slate-200 flex gap-1.5 overflow-x-auto hide-scroll shrink-0">
+      <button type="button" class="ai-chip" onclick="quickAskAI('Tóm tắt toàn bộ vấn đề đơn hàng hiện tại cần xử lý ngay')">⚡ Tóm tắt tồn đọng</button>
+      <button type="button" class="ai-chip" onclick="quickAskAI('Đơn nào đã xong nhưng chưa đủ ảnh After hoặc tồn lâu chưa trả khách?')">📸 Đơn thiếu ảnh / chờ lấy</button>
+      <button type="button" class="ai-chip" onclick="quickAskAI('Liệt kê các đơn đang làm có ghi chú đặc biệt từ khách hoặc có phát sinh tiền')">📌 Ghi chú & phát sinh</button>
+      <button type="button" class="ai-chip" onclick="quickAskAI('Viết 1 mẫu tin nhắn Zalo lịch sự báo khách giày đã vệ sinh xong mời qua lấy')">💬 Soạn tin báo khách</button>
+    </div>
+
+    <!-- Nội dung tin nhắn -->
+    <div id="aiChatMessages" class="flex-1 overflow-y-auto p-3.5 flex flex-col gap-2.5 hide-scroll"></div>
+
+    <!-- Thanh nhập câu hỏi -->
+    <div class="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
+      <input
+        type="text"
+        id="aiChatInput"
+        placeholder="Hỏi về đơn BON-..., tồn đọng, hoặc bất cứ gì..."
+        onkeydown="if(event.key === 'Enter' && !event.shiftKey){ event.preventDefault(); sendAIChatMessage(); }"
+        class="flex-1 text-[14px] md:text-xs px-3.5 py-2.5 border border-slate-300 focus:border-sky-500 outline-none bg-slate-50"
+      />
+      <button
+        type="button"
+        id="aiSendBtn"
+        onclick="sendAIChatMessage()"
+        class="w-10 h-10 shrink-0 bg-gradient-to-br from-[#0B192C] to-[#083A9C] text-white flex items-center justify-center active:scale-95"
+      >
+        <i class="fa-solid fa-paper-plane text-xs"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // =========================================================================
+  // LOGIC BONG BÓNG CHAT AI + BỘ NÃO TÓM LƯỢC ĐƠN HÀNG
+  // =========================================================================
+  let aiChatHistory = [];
+  let isAIThinking = false;
+
+  // 1. Khởi tạo bong bóng kéo thả kiểu Android Messenger
+  function initAIBubble() {
+    const bubble = document.getElementById('aiChatBubble');
+    if (!bubble) return;
+
+    // Ẩn nếu đang ở trang tra cứu khách hàng (#track=)
+    if (window.location.hash.startsWith('#track=')) {
+      bubble.style.display = 'none';
+      return;
+    }
+
+    let isPointerDown = false;
+    let hasMoved = false;
+    let startX = 0, startY = 0;
+    let origLeft = 0, origTop = 0;
+
+    const getPoint = (e) => e.touches ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : { x: e.clientX, y: e.clientY };
+
+    const onStart = (e) => {
+      isPointerDown = true;
+      hasMoved = false;
+      const pt = getPoint(e);
+      startX = pt.x;
+      startY = pt.y;
+      const rect = bubble.getBoundingClientRect();
+      origLeft = rect.left;
+      origTop = rect.top;
+      bubble.style.right = 'auto';
+      bubble.style.bottom = 'auto';
+      bubble.style.left = origLeft + 'px';
+      bubble.style.top = origTop + 'px';
+      bubble.classList.add('dragging');
+    };
+
+    const onMove = (e) => {
+      if (!isPointerDown) return;
+      const pt = getPoint(e);
+      const dx = pt.x - startX;
+      const dy = pt.y - startY;
+      if (Math.hypot(dx, dy) > 7) hasMoved = true;
+
+      if (hasMoved) {
+        if (e.cancelable) e.preventDefault();
+        const maxLeft = window.innerWidth - bubble.offsetWidth - 6;
+        const maxTop = window.innerHeight - bubble.offsetHeight - 6;
+        const nextLeft = Math.min(Math.max(6, origLeft + dx), maxLeft);
+        const nextTop = Math.min(Math.max(50, origTop + dy), maxTop);
+        bubble.style.left = nextLeft + 'px';
+        bubble.style.top = nextTop + 'px';
+      }
+    };
+
+    const onEnd = () => {
+      if (!isPointerDown) return;
+      isPointerDown = false;
+      bubble.classList.remove('dragging');
+
+      if (!hasMoved) {
+        toggleAIChatWindow(true);
+        return;
+      }
+
+      // Tự hít vào cạnh trái hoặc cạnh phải màn hình giống Messenger
+      const rect = bubble.getBoundingClientRect();
+      const midX = rect.left + rect.width / 2;
+      const snapLeft = midX < window.innerWidth / 2 ? 10 : (window.innerWidth - rect.width - 10);
+      const clampedTop = Math.min(Math.max(64, rect.top), window.innerHeight - rect.height - 90);
+      bubble.style.left = snapLeft + 'px';
+      bubble.style.top = clampedTop + 'px';
+    };
+
+    bubble.addEventListener('touchstart', onStart, { passive: true });
+    window.addEventListener('touchmove', onMove, { passive: false });
+    window.addEventListener('touchend', onEnd);
+
+    bubble.addEventListener('mousedown', onStart);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onEnd);
+
+    // Đồng bộ hiển thị bong bóng & chấm đỏ cảnh báo đơn quá hạn
+    setInterval(syncAIBubbleVisibility, 1500);
+    renderAIChatWelcome();
+  }
+
+  function syncAIBubbleVisibility() {
+    const bubble = document.getElementById('aiChatBubble');
+    const badge = document.getElementById('aiChatBubbleBadge');
+    const overlay = document.getElementById('aiChatOverlay');
+    if (!bubble) return;
+
+    const isLoggedIn = !!(state && state.currentUser);
+    const isTracking = window.location.hash.startsWith('#track=');
+    const isWindowOpen = overlay && overlay.style.display === 'flex';
+
+    bubble.style.display = (isLoggedIn && !isTracking && !isWindowOpen) ? 'flex' : 'none';
+
+    if (isLoggedIn && badge && Array.isArray(state.orders)) {
+      const now = new Date();
+      const urgentCount = state.orders.filter(o => {
+        if (!['RECEIVED', 'PROCESSING'].includes(o.status)) return false;
+        const d = new Date(String(o.date || '').substring(0, 10));
+        return Math.floor((now - d) / 86400000) >= 4;
+      }).length;
+      if (urgentCount > 0) {
+        badge.innerText = urgentCount > 99 ? '99+' : urgentCount;
+        badge.style.display = 'flex';
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+  }
+
+  function toggleAIChatWindow(show) {
+    const overlay = document.getElementById('aiChatOverlay');
+    const bubble = document.getElementById('aiChatBubble');
+    if (!overlay) return;
+
+    if (show) {
+      overlay.style.display = 'flex';
+      if (bubble) bubble.style.display = 'none';
+      setTimeout(() => {
+        overlay.classList.add('open');
+        const input = document.getElementById('aiChatInput');
+        if (input && window.innerWidth >= 768) input.focus();
+      }, 15);
+    } else {
+      overlay.classList.remove('open');
+      setTimeout(() => {
+        overlay.style.display = 'none';
+        syncAIBubbleVisibility();
+      }, 200);
+    }
+  }
+
+  function renderAIChatWelcome() {
+    const box = document.getElementById('aiChatMessages');
+    if (!box) return;
+    box.innerHTML = `
+      <div class="ai-msg-bot">
+        Chào bạn! Mình là <strong>Trợ lý AI Trạm Giày Sạch</strong>.<br>
+        Mình đã kết nối trực tiếp với kho đơn hiện tại. Bạn có thể bấm nhanh các nút phía trên hoặc hỏi bất kỳ điều gì (tra đơn <strong>BON-...</strong>, tổng hợp tồn đọng, mẹo spa giày, soạn tin nhắn...).
+      </div>`;
+  }
+
+  function clearAIChatHistory() {
+    aiChatHistory = [];
+    renderAIChatWelcome();
+  }
+
+  function quickAskAI(promptText) {
+    const input = document.getElementById('aiChatInput');
+    if (input) input.value = promptText;
+    sendAIChatMessage();
+  }
+
+  // Format đơn giản hỗ trợ **in đậm** và xuống dòng an toàn chống XSS
+  function formatAIMessageHtml(text) {
+    let safe = escapeHtml(text || '');
+    safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    safe = safe.replace(/^\s*[-*]\s+/gm, '• ');
+    safe = safe.replace(/\n/g, '<br>');
+    return safe;
+  }
+
+  // 2. BỘ NÃO TÓM LƯỢC TOÀN BỘ VẤN ĐỀ ĐƠN HÀNG TRONG APP
+  function buildOrderIntelligenceSnapshot(userQuery = '') {
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const orders = Array.isArray(state.orders) ? state.orders : [];
+    const role = state.role || 'staff';
+    const catMap = { CLEAN: 'Vệ sinh', SOLE: 'Thay đế', STAIN: 'Tẩy ố', REPAINT: 'Repaint', GLUE: 'Dán đế' };
+
+    const counts = { RECEIVED: 0, PROCESSING: 0, PROCESSED: 0, PAID: 0, DELIVERED: 0 };
+    const pendingSvc = { CLEAN: 0, SOLE: 0, STAIN: 0, REPAINT: 0, GLUE: 0, KHAC: 0 };
+    const urgentOrders = [];
+    const processedWaiting = [];
+    const missingAfterOrders = [];
+    const notedOrExtraOrders = [];
+
+    let grossToday = 0, revToday = 0, ordersToday = 0;
+
+    orders.forEach(o => {
+      if (counts[o.status] !== undefined) counts[o.status]++;
+      const totalAmt = Number(o.total || 0) + Number(o.extraFeeVal || 0);
+      const orderDateStr = String(o.date || '').substring(0, 10);
+      const payDateStr = String(o.payment_date || o.date || '').substring(0, 10);
+      const diffDays = Math.floor((now - new Date(orderDateStr)) / 86400000);
+
+      if (orderDateStr === todayStr) { grossToday += totalAmt; ordersToday++; }
+      if (payDateStr === todayStr && (o.status === 'PAID' || o.status === 'DELIVERED')) revToday += totalAmt;
+
+      // Đếm dịch vụ chưa làm xong
+      if (o.status === 'RECEIVED' || o.status === 'PROCESSING') {
+        (o.items || []).forEach(it => {
+          if (it.status !== 'PROCESSED') {
+            const svc = (state.services || []).find(s => s.id === it.id);
+            const cat = (svc && pendingSvc[svc.category] !== undefined) ? svc.category : 'KHAC';
+            pendingSvc[cat] += (Number(it.qty) || 1);
+          }
+        });
+      }
+
+      // Kiểm tra đủ ảnh After
+      const reqAfter = (o.shoes && o.shoes.length > 0)
+        ? o.shoes.reduce((acc, s) => acc + Math.max((s.images || []).length, 1), 0)
+        : Math.max((o.images || []).length, 1);
+      const validAfter = (o.imagesAfter || []).filter(u => u && u.trim() !== '').length;
+      const isEnoughAfter = validAfter >= reqAfter && reqAfter > 0;
+
+      const svcText = (o.items || []).map(i => `${i.name}(x${i.qty})`).join(', ');
+
+      if (['RECEIVED', 'PROCESSING'].includes(o.status) && diffDays >= 4) {
+        urgentOrders.push(`- ${o.id} | ${o.customer.name} (${o.customer.phone}) | Trễ ${diffDays} ngày | DV: ${svcText} | Lý do trễ: ${o.delayNote || 'Chưa ghi chú'}`);
+      }
+      if (o.status === 'PROCESSED') {
+        processedWaiting.push(`- ${o.id} | ${o.customer.name} | Chờ lấy ${diffDays} ngày | Ảnh After: ${isEnoughAfter ? 'Đủ' : `Thiếu (${validAfter}/${reqAfter})`} | Tổng: ${totalAmt.toLocaleString('vi-VN')}đ`);
+        if (!isEnoughAfter) {
+          missingAfterOrders.push(`${o.id} (${o.customer.name}: ${validAfter}/${reqAfter} ảnh)`);
+        }
+      }
+      if (['RECEIVED', 'PROCESSING'].includes(o.status) && ((o.customer.note && o.customer.note.trim()) || o.extraFeeVal)) {
+        notedOrExtraOrders.push(`- ${o.id} | ${o.customer.name} | Ghi chú: "${o.customer.note || 'Không'}" | Phát sinh: ${o.extraFeeVal ? (o.extraFeeVal.toLocaleString('vi-VN') + 'đ - ' + (o.extraFeeReason || '')) : '0'}`);
+      }
+    });
+
+    // Tra cứu sâu nếu câu hỏi nhắc đích danh mã đơn, SĐT hoặc tên khách
+    const qClean = userQuery.toLowerCase().trim();
+    const qDigits = qClean.replace(/\D/g, '');
+    const matchedDeep = [];
+    if (qClean.length >= 3) {
+      orders.forEach(o => {
+        const idHit = qClean.includes(String(o.id || '').toLowerCase());
+        const phoneClean = String(o.customer.phone || '').replace(/\D/g, '');
+        const phoneHit = qDigits.length >= 6 && phoneClean.includes(qDigits);
+        const nameHit = o.customer.name && o.customer.name.length >= 3 && qClean.includes(o.customer.name.toLowerCase());
+        if (idHit || phoneHit || nameHit) {
+          matchedDeep.push(
+            `• ${o.id} | Ngày: ${o.date} | Khách: ${o.customer.name} - ${o.customer.phone} | TT: ${o.status} | Tổng: ${(Number(o.total || 0) + Number(o.extraFeeVal || 0)).toLocaleString('vi-VN')}đ | Ghi chú: "${o.customer.note || ''}" | Lý do trễ: "${o.delayNote || ''}" | Chi tiết DV: ${(o.items || []).map(i => `${i.name} x${i.qty} [${i.status || 'RECEIVED'}]`).join('; ')}`
+          );
+        }
+      });
+    }
+
+    const lines = [
+      `Ngày hiện tại: ${todayStr} | Tổng đơn đang tải trên app: ${orders.length}`,
+      `Trạng thái đơn: Mới nhận=${counts.RECEIVED}, Đang làm=${counts.PROCESSING}, Đã xong chờ lấy=${counts.PROCESSED}, Đã thanh toán=${counts.PAID}, Đã trả=${counts.DELIVERED}`,
+      `Số lượng dịch vụ chưa làm xong: Vệ sinh=${pendingSvc.CLEAN}, Thay đế=${pendingSvc.SOLE}, Tẩy ố=${pendingSvc.STAIN}, Repaint=${pendingSvc.REPAINT}, Dán đế=${pendingSvc.GLUE}`,
+      `Đơn hôm nay: ${ordersToday} đơn`
+    ];
+
+    // Chỉ cung cấp tài chính cho Chủ/Quản lý
+    if (role === 'owner' || role === 'manager') {
+      const monthPrefix = todayStr.substring(0, 7);
+      const monthExp = (state.expenses || []).filter(e => String(e.date || '').startsWith(monthPrefix)).reduce((s, e) => s + Number(e.amount || 0), 0);
+      lines.push(`Tài chính hôm nay: Doanh số=${grossToday.toLocaleString('vi-VN')}đ | Doanh thu thực thu=${revToday.toLocaleString('vi-VN')}đ | Chi phí tháng ${monthPrefix}=${monthExp.toLocaleString('vi-VN')}đ`);
+    }
+
+    lines.push(`\n[ĐƠN QUÁ HẠN >= 4 NGÀY CHƯA XONG (${urgentOrders.length} đơn, hiện tối đa 25)]:\n${urgentOrders.slice(0, 25).join('\n') || 'Không có'}`);
+    lines.push(`\n[ĐƠN ĐÃ XONG CHỜ KHÁCH LẤY (${processedWaiting.length} đơn, hiện tối đa 20)]:\n${processedWaiting.slice(0, 20).join('\n') || 'Không có'}`);
+    lines.push(`\n[ĐƠN ĐÃ XONG NHƯNG THIẾU ẢNH AFTER (${missingAfterOrders.length})]: ${missingAfterOrders.slice(0, 20).join(', ') || 'Không có'}`);
+    lines.push(`\n[ĐƠN ĐANG LÀM CÓ GHI CHÚ / PHÁT SINH (${notedOrExtraOrders.length}, hiện tối đa 15)]:\n${notedOrExtraOrders.slice(0, 15).join('\n') || 'Không có'}`);
+
+    if (matchedDeep.length > 0) {
+      lines.push(`\n[CHI TIẾT ĐƠN HÀNG KHỚP CÂU HỎI]:\n${matchedDeep.slice(0, 10).join('\n')}`);
+    }
+
+    return lines.join('\n');
+  }
+
+  // 3. Gửi câu hỏi lên Cloudflare Worker (tự làm mới token nếu 401)
+  async function sendAIChatMessage(isRetry = false) {
+    const input = document.getElementById('aiChatInput');
+    const box = document.getElementById('aiChatMessages');
+    const sendBtn = document.getElementById('aiSendBtn');
+    if (!input || !box || isAIThinking) return;
+
+    const text = input.value.trim();
+    if (!text) return;
+    if (!navigator.onLine) {
+      return showNotification("📶 Mất kết nối", "Trợ lý AI cần có mạng Internet để trả lời.");
+    }
+
+    isAIThinking = true;
+    input.value = '';
+    if (sendBtn) sendBtn.disabled = true;
+
+    // Hiện tin nhắn người dùng
+    if (!isRetry) {
+      const userEl = document.createElement('div');
+      userEl.className = 'ai-msg-user';
+      userEl.innerText = text;
+      box.appendChild(userEl);
+    }
+
+    // Hiện hiệu ứng AI đang gõ
+    const typingEl = document.createElement('div');
+    typingEl.className = 'ai-msg-bot ai-typing-dots';
+    typingEl.innerHTML = '<span></span><span></span><span></span>';
+    box.appendChild(typingEl);
+    box.scrollTop = box.scrollHeight;
+
+    try {
+      let { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session) throw new Error("Bạn chưa đăng nhập hoặc phiên đã hết hạn.");
+
+      const snapshot = buildOrderIntelligenceSnapshot(text);
+      const res = await fetch(`${WORKER_API_URL}/ai-chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({
+          message: text,
+          history: aiChatHistory,
+          snapshot: snapshot,
+          role: state.role || 'staff'
+        })
+      });
+
+      if (res.status === 401 && !isRetry) {
+        const { data: refreshed } = await supabaseClient.auth.refreshSession();
+        if (refreshed && refreshed.session) {
+          typingEl.remove();
+          isAIThinking = false;
+          input.value = text;
+          return sendAIChatMessage(true);
+        }
+      }
+
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+
+      typingEl.remove();
+      const botEl = document.createElement('div');
+      botEl.className = 'ai-msg-bot';
+      botEl.innerHTML = formatAIMessageHtml(data.reply);
+      box.appendChild(botEl);
+
+      aiChatHistory.push({ role: 'user', text });
+      aiChatHistory.push({ role: 'assistant', text: data.reply });
+      if (aiChatHistory.length > 12) aiChatHistory = aiChatHistory.slice(-12);
+
+    } catch (err) {
+      typingEl.remove();
+      const errEl = document.createElement('div');
+      errEl.className = 'ai-msg-bot text-red-600 border-red-200 bg-red-50';
+      errEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> Không thể kết nối AI: ${escapeHtml(err.message)}`;
+      box.appendChild(errEl);
+    } finally {
+      isAIThinking = false;
+      if (sendBtn) sendBtn.disabled = false;
+      box.scrollTop = box.scrollHeight;
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', initAIBubble);
+</script>
 </body>
 </html>
