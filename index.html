@@ -10203,7 +10203,7 @@ window.calculateEmployeeSalary = async function() {
         </div>
     </div>
    <!-- ========================================================================= -->
-<!-- TRỢ LÝ AI TRẠM GIÀY SẠCH (BẢN ỔN ĐỊNH - KÉO THẢ & CHẠM MƯỢT TRÊN IPHONE)  -->
+<!-- TRỢ LÝ AI TOÀN DIỆN - TRẠM GIÀY SẠCH (DÒNG TIỀN, ĐƠN HÀNG, VẬN HÀNH)      -->
 <!-- ========================================================================= -->
 <style>
   #tgsAiBubble {
@@ -10228,14 +10228,8 @@ window.calculateEmployeeSalary = async function() {
     pointer-events: auto !important;
     transition: left 0.25s cubic-bezier(0.22, 1, 0.36, 1), top 0.25s cubic-bezier(0.22, 1, 0.36, 1), transform 0.15s ease;
   }
-  #tgsAiBubble * {
-    pointer-events: none;
-  }
-  #tgsAiBubble.dragging {
-    transition: none !important;
-    cursor: grabbing;
-    transform: scale(1.08);
-  }
+  #tgsAiBubble * { pointer-events: none; }
+  #tgsAiBubble.dragging { transition: none !important; cursor: grabbing; transform: scale(1.08); }
   #tgsAiBadge {
     position: absolute;
     top: -3px;
@@ -10278,9 +10272,9 @@ window.calculateEmployeeSalary = async function() {
   }
   #tgsAiWindow {
     width: 100%;
-    max-width: 420px;
-    height: 76vh;
-    max-height: 600px;
+    max-width: 440px;
+    height: 80vh;
+    max-height: 640px;
     background: #f8fafc;
     border-radius: 26px !important;
     border: 1px solid rgba(255, 255, 255, 0.9);
@@ -10293,10 +10287,7 @@ window.calculateEmployeeSalary = async function() {
     opacity: 0;
     transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
   }
-  #tgsAiOverlay.open #tgsAiWindow {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
+  #tgsAiOverlay.open #tgsAiWindow { transform: translateY(0) scale(1); opacity: 1; }
   .tgs-ai-user {
     background: linear-gradient(135deg, #0B192C 0%, #083A9C 100%);
     color: #fff;
@@ -10317,11 +10308,50 @@ window.calculateEmployeeSalary = async function() {
     padding: 10px 13px;
     font-size: 12.5px;
     line-height: 1.55;
-    max-width: 90%;
+    max-width: 94%;
     align-self: flex-start;
     word-break: break-word;
     box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
   }
+  .tgs-ai-table-wrap {
+    overflow-x: auto;
+    margin: 6px 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+  }
+  .tgs-ai-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .tgs-ai-table th {
+    background: #eff6ff;
+    color: #083A9C;
+    font-weight: 700;
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid #cbd5e1;
+  }
+  .tgs-ai-table td {
+    padding: 5px 8px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .tgs-ai-copy-btn {
+    margin-top: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 9999px;
+    padding: 3px 9px;
+    cursor: pointer;
+  }
+  .tgs-ai-copy-btn:active { transform: scale(0.96); }
   .tgs-ai-chip {
     background: #ffffff !important;
     color: #083A9C !important;
@@ -10366,12 +10396,12 @@ window.calculateEmployeeSalary = async function() {
           <div class="font-bold text-sm leading-tight">Trợ Lý AI Trạm Giày</div>
           <div class="text-[10px] text-sky-200 flex items-center gap-1">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
-            Đọc đơn trực tiếp • Hỏi gì cũng đáp
+            Dòng tiền • Kho đơn • Toàn cửa hàng
           </div>
         </div>
       </div>
       <div class="flex items-center gap-1.5">
-        <button type="button" onclick="window.tgsClearAI()" class="w-8 h-8 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 text-white text-xs" title="Làm mới đoạn chat">
+        <button type="button" onclick="window.tgsRefreshAILedger()" class="w-8 h-8 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 text-white text-xs" title="Làm mới dữ liệu & đoạn chat">
           <i class="fa-solid fa-rotate-right"></i>
         </button>
         <button type="button" onclick="window.tgsToggleAI(false)" class="w-8 h-8 rounded-full flex items-center justify-center bg-white/15 hover:bg-red-500 text-white text-sm font-bold" title="Thu gọn">
@@ -10381,10 +10411,10 @@ window.calculateEmployeeSalary = async function() {
     </div>
 
     <div class="px-3 py-2 bg-slate-100/90 border-b border-slate-200 flex gap-1.5 overflow-x-auto hide-scroll shrink-0">
-      <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Tóm tắt toàn bộ vấn đề đơn hàng hiện tại cần xử lý ngay')">⚡ Tóm tắt tồn đọng</button>
-      <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Đơn nào đã xong nhưng chưa đủ ảnh After hoặc tồn lâu chưa trả khách?')">📸 Đơn thiếu ảnh / chờ lấy</button>
-      <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Doanh số và doanh thu hôm nay và hôm qua là bao nhiêu?')">💰 Doanh thu hôm nay/qua</button>
-      <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Viết 1 mẫu tin nhắn Zalo lịch sự báo khách giày đã vệ sinh xong mời qua lấy')">💬 Soạn tin báo khách</button>
+      <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Trích xuất báo cáo dòng tiền toàn cửa hàng theo từng tháng: doanh số, thực thu CK/TM, chi phí, lợi nhuận và tiền chờ thu')">💰 Báo cáo dòng tiền</button>
+      <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Tóm tắt toàn bộ vấn đề đang tồn đọng trong cửa hàng: đơn quá hạn, thiếu ảnh After, chờ lấy, ghi chú đặc biệt')">⚡ Toàn bộ tồn đọng</button>
+      <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Trích xuất chi tiết các khoản chi phí trong tháng này và đánh giá dòng tiền')">🧾 Chi tiết chi phí</button>
+      <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Thống kê dịch vụ bán chạy nhất, top khách VIP và tình hình nhân sự hiện tại')">📊 Dịch vụ & VIP</button>
     </div>
 
     <div id="tgsAiMessages" class="flex-1 overflow-y-auto p-3.5 flex flex-col gap-2.5 hide-scroll"></div>
@@ -10393,7 +10423,7 @@ window.calculateEmployeeSalary = async function() {
       <input
         type="text"
         id="tgsAiInput"
-        placeholder="Hỏi đơn BON-..., doanh thu ngày, hoặc bất cứ gì..."
+        placeholder="Hỏi dòng tiền tháng 6-7, trích xuất chi phí, đơn BON-..."
         onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); window.tgsSendAI(); }"
         class="flex-1 text-[14px] md:text-xs px-3.5 py-2.5 rounded-full border border-slate-300 focus:border-sky-500 outline-none bg-slate-50"
       />
@@ -10411,12 +10441,20 @@ window.calculateEmployeeSalary = async function() {
 
 <script>
   (function () {
-    // Tự dọn các bản icon AI cũ nếu lỡ còn sót trong file HTML
     document.querySelectorAll('#aiChatBubble, #aiChatOverlay').forEach(function (el) { el.remove(); });
 
     let chatHistory = [];
     let isThinking = false;
     let lastDragEndTime = 0;
+
+    // Cache sổ cái nhẹ 1 lần/phiên để đọc đủ mọi tháng cũ mà không lặp truy vấn Supabase
+    const archiveCache = {
+      loaded: false,
+      orders: [],
+      expenses: [],
+      timesheets: [],
+      schedules: []
+    };
 
     function getAppState() {
       try { if (typeof state !== 'undefined' && state) return state; } catch (e) {}
@@ -10438,10 +10476,558 @@ window.calculateEmployeeSalary = async function() {
     }
 
     function notifyUser(title, msg) {
-      try {
-        if (typeof showNotification === 'function') return showNotification(title, msg);
-      } catch (e) {}
+      try { if (typeof showNotification === 'function') return showNotification(title, msg); } catch (e) {}
       alert(title + ': ' + msg);
+    }
+
+    function fmtVnd(n) {
+      return Math.round(Number(n) || 0).toLocaleString('vi-VN') + 'đ';
+    }
+
+    function parseJsonSafe(val) {
+      if (typeof val === 'string') {
+        try { return JSON.parse(val); } catch (e) { return []; }
+      }
+      return Array.isArray(val) ? val : [];
+    }
+
+    // Chuẩn hóa mọi dạng ngày (YYYY-MM-DD, DD/MM/YYYY, YYYY-MM-DD HH:mm) -> YYYY-MM-DD
+    function normalizeDateStr(raw) {
+      if (!raw) return '';
+      const s = String(raw).trim();
+      const iso = s.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (iso) return iso[1] + '-' + iso[2].padStart(2, '0') + '-' + iso[3].padStart(2, '0');
+      const dmy = s.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (dmy) return dmy[3] + '-' + dmy[2].padStart(2, '0') + '-' + dmy[1].padStart(2, '0');
+      return '';
+    }
+
+    // Chuẩn hóa 1 bản ghi đơn từ state hoặc từ Supabase archive về cùng định dạng
+    function normalizeOrder(o) {
+      let pm = o.paymentMethod || o.payment_method || null;
+      let payDate = o.payment_date || null;
+      if (pm && String(pm).includes('|')) {
+        const parts = String(pm).split('|');
+        pm = parts[0] === 'NONE' ? null : parts[0];
+        if (!payDate && parts[1]) payDate = parts[1];
+      }
+      const cust = o.customer || {};
+      return {
+        id: o.id || '',
+        dateStr: normalizeDateStr(o.date),
+        rawDate: o.date || '',
+        payDateStr: normalizeDateStr(payDate || o.date),
+        paymentMethod: pm,
+        status: o.status || 'RECEIVED',
+        total: Number(o.total) || 0,
+        extraFeeVal: Number(o.extraFeeVal !== undefined ? o.extraFeeVal : o.extra_fee_val) || 0,
+        extraFeeReason: o.extraFeeReason || o.extra_fee_reason || '',
+        delayNote: o.delayNote || o.delay_note || '',
+        customerName: cust.name || o.customer_name || '',
+        customerPhone: cust.phone || o.customer_phone || '',
+        customerNote: cust.note || o.customer_note || '',
+        items: parseJsonSafe(o.items),
+        shoes: parseJsonSafe(o.shoes),
+        images: parseJsonSafe(o.images),
+        imagesAfter: parseJsonSafe(o.imagesAfter !== undefined ? o.imagesAfter : o.images_after)
+      };
+    }
+
+    // Tách tất cả ngày, tháng, quý được nhắc tới trong câu hỏi
+    function extractRequestedPeriods(queryText, now) {
+      const q = queryText.toLowerCase();
+      const yearMatch = q.match(/\b(20\d{2})\b/);
+      const defaultYear = yearMatch ? Number(yearMatch[1]) : now.getFullYear();
+
+      const dates = new Set();
+      const months = new Set();
+      let m;
+
+      const dmyRe = /\b(\d{1,2})[\/\-](\d{1,2})[\/\-](20\d{2})\b/g;
+      while ((m = dmyRe.exec(q)) !== null) {
+        const dd = m[1].padStart(2, '0'), mm = m[2].padStart(2, '0'), yy = m[3];
+        dates.add(yy + '-' + mm + '-' + dd);
+        months.add(yy + '-' + mm);
+      }
+      const ymdRe = /\b(20\d{2})[\/\-](\d{1,2})[\/\-](\d{1,2})\b/g;
+      while ((m = ymdRe.exec(q)) !== null) {
+        const yy = m[1], mm = m[2].padStart(2, '0'), dd = m[3].padStart(2, '0');
+        dates.add(yy + '-' + mm + '-' + dd);
+        months.add(yy + '-' + mm);
+      }
+      const myRe = /\b(0?[1-9]|1[0-2])[\/\-](20\d{2})\b/g;
+      while ((m = myRe.exec(q)) !== null) {
+        months.add(m[2] + '-' + m[1].padStart(2, '0'));
+      }
+      const ymRe = /\b(20\d{2})[\/\-](0?[1-9]|1[0-2])\b/g;
+      while ((m = ymRe.exec(q)) !== null) {
+        months.add(m[1] + '-' + m[2].padStart(2, '0'));
+      }
+      // Bắt dạng "tháng 6", "tháng 6 và 7", "tháng 6, 7, 8"
+      const thangRe = /(?:tháng|thang)\s*(\d{1,2})(?:\s*(?:,|và|va|&|-|đến|den|với|voi)\s*(?:tháng|thang)?\s*(\d{1,2}))*/g;
+      while ((m = thangRe.exec(q)) !== null) {
+        const nums = m[0].match(/\d{1,2}/g) || [];
+        nums.forEach(function (n) {
+          const num = Number(n);
+          if (num >= 1 && num <= 12) months.add(defaultYear + '-' + String(num).padStart(2, '0'));
+        });
+      }
+      const shortTRe = /\bt(1[0-2]|[1-9])\b/g;
+      while ((m = shortTRe.exec(q)) !== null) {
+        months.add(defaultYear + '-' + m[1].padStart(2, '0'));
+      }
+      const quyRe = /(?:quý|quy|\bq)\s*([1-4])\b/g;
+      while ((m = quyRe.exec(q)) !== null) {
+        const qn = Number(m[1]);
+        for (let k = (qn - 1) * 3 + 1; k <= qn * 3; k++) {
+          months.add(defaultYear + '-' + String(k).padStart(2, '0'));
+        }
+      }
+
+      const thisMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+      const prevM = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const prevMonth = prevM.getFullYear() + '-' + String(prevM.getMonth() + 1).padStart(2, '0');
+
+      if (/tháng này|thang nay/.test(q)) months.add(thisMonth);
+      if (/tháng trước|thang truoc/.test(q)) months.add(prevMonth);
+
+      const askFinanceOrHistory = /dòng tiền|trích xuất|doanh thu|doanh số|chi phí|lợi nhuận|thu chi|so sánh|cả năm|toàn bộ|tất cả|báo cáo|khách vip|nhân sự|chấm công|lương/i.test(q);
+      const askExtractDetail = /trích xuất|chi tiết|liệt kê|khoản chi|thu chi|bảng kê/i.test(q);
+      const askStaff = /nhân sự|nhân viên|chấm công|lịch làm|ca làm|đi muộn|lương/i.test(q);
+
+      return {
+        dates: Array.from(dates),
+        months: Array.from(months).sort(),
+        askFinanceOrHistory: askFinanceOrHistory,
+        askExtractDetail: askExtractDetail,
+        askStaff: askStaff
+      };
+    }
+
+    // Chỉ tải sổ cái nhẹ 1 lần/phiên khi cần dữ liệu lịch sử không có sẵn trên state
+    async function ensureArchiveIfNeeded(client, st, periods, canSeeMoney) {
+      if (archiveCache.loaded || !client) return;
+
+      const localOrders = Array.isArray(st && st.orders) ? st.orders : [];
+      const localMonths = new Set(localOrders.map(function (o) { return normalizeDateStr(o.date).substring(0, 7); }).filter(Boolean));
+      const missingRequestedMonth = periods.months.some(function (mm) { return !localMonths.has(mm); });
+      const mayBeTruncated = localOrders.length >= 900;
+
+      if (!missingRequestedMonth && !periods.askFinanceOrHistory && !periods.askStaff && !mayBeTruncated) {
+        return;
+      }
+
+      try {
+        // 1. Kéo sổ cái đơn hàng siêu gọn (không ảnh) tối đa 4000 đơn
+        let allOrders = [];
+        for (let from = 0; from < 4000; from += 1000) {
+          const r = await client
+            .from('orders')
+            .select('id,date,total,extra_fee_val,extra_fee_reason,status,payment_method,customer_name,customer_phone,customer_note,delay_note,items,shoes')
+            .order('date', { ascending: false })
+            .range(from, from + 999);
+          if (r.error || !Array.isArray(r.data) || r.data.length === 0) break;
+          allOrders = allOrders.concat(r.data);
+          if (r.data.length < 1000) break;
+        }
+        archiveCache.orders = allOrders;
+
+        // 2. Nếu là Chủ/Quản lý -> kéo thêm toàn bộ chi phí + chấm công/lịch tháng hiện tại
+        if (canSeeMoney) {
+          const [expRes, tsRes, schRes] = await Promise.all([
+            client.from('expenses').select('date,name,amount,cat').order('date', { ascending: false }).limit(2000),
+            client.from('timesheets').select('username,type,date').order('date', { ascending: false }).limit(1000),
+            client.from('schedules').select('username,date,status').order('date', { ascending: false }).limit(1000)
+          ]);
+          if (!expRes.error && Array.isArray(expRes.data)) archiveCache.expenses = expRes.data;
+          if (!tsRes.error && Array.isArray(tsRes.data)) archiveCache.timesheets = tsRes.data;
+          if (!schRes.error && Array.isArray(schRes.data)) archiveCache.schedules = schRes.data;
+        }
+        archiveCache.loaded = true;
+      } catch (e) {
+        console.warn('AI archive fetch skipped:', e);
+      }
+    }
+
+    // Gộp dữ liệu state hiện tại + archiveCache (ưu tiên state mới nhất trên máy)
+    function getMergedData(st) {
+      const orderMap = new Map();
+      (archiveCache.orders || []).forEach(function (o) {
+        const n = normalizeOrder(o);
+        if (n.id) orderMap.set(n.id, n);
+      });
+      ((st && Array.isArray(st.orders)) ? st.orders : []).forEach(function (o) {
+        const n = normalizeOrder(o);
+        if (n.id) orderMap.set(n.id, n);
+      });
+
+      const expenses = (archiveCache.expenses && archiveCache.expenses.length >= ((st && st.expenses) ? st.expenses.length : 0))
+        ? archiveCache.expenses
+        : ((st && Array.isArray(st.expenses)) ? st.expenses : []);
+
+      return {
+        orders: Array.from(orderMap.values()),
+        expenses: expenses,
+        services: (st && Array.isArray(st.services)) ? st.services : [],
+        users: (st && Array.isArray(st.users)) ? st.users : [],
+        timesheets: archiveCache.timesheets.length ? archiveCache.timesheets : ((st && Array.isArray(st.timesheets)) ? st.timesheets : []),
+        schedules: archiveCache.schedules.length ? archiveCache.schedules : ((st && Array.isArray(st.schedules)) ? st.schedules : [])
+      };
+    }
+
+    // BỘ NÃO TỔNG HỢP TOÀN CỬA HÀNG (DÒNG TIỀN, TRÍCH XUẤT, ĐƠN HÀNG, DỊCH VỤ, VIP, NHÂN SỰ)
+    function buildFullShopContext(queryText, st) {
+      const role = (st && st.role) ? st.role : 'staff';
+      const canSeeMoney = (role === 'owner' || role === 'manager');
+      const now = new Date();
+      const fmt = function (d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      };
+      const todayStr = fmt(now);
+      const yest = new Date(now); yest.setDate(yest.getDate() - 1);
+      const yestStr = fmt(yest);
+      const thisMonth = todayStr.substring(0, 7);
+
+      const periods = extractRequestedPeriods(queryText, now);
+      const data = getMergedData(st);
+      const orders = data.orders;
+      const expenses = data.expenses;
+
+      const svcCatById = {};
+      const catLabels = { CLEAN: 'Vệ sinh', SOLE: 'Thay đế', STAIN: 'Tẩy ố', REPAINT: 'Repaint', GLUE: 'Dán đế', KHAC: 'Khác' };
+      data.services.forEach(function (s) { svcCatById[s.id] = s.category; });
+
+      // Biến tổng hợp toàn cửa hàng
+      const statusCounts = { RECEIVED: 0, PROCESSING: 0, PROCESSED: 0, PAID: 0, DELIVERED: 0 };
+      const pendingSvc = { 'Vệ sinh': 0, 'Thay đế': 0, 'Tẩy ố': 0, 'Repaint': 0, 'Dán đế': 0, 'Khác': 0 };
+      const totalSvcQty = {};
+      const monthMap = {};
+      const dayMap = {};
+      const customerMap = {};
+
+      const ensureMonth = function (mm) {
+        if (!monthMap[mm]) {
+          monthMap[mm] = { orders: 0, shoes: 0, gross: 0, rev: 0, ck: 0, tm: 0, exp: 0, expSupply: 0, expFixed: 0, svc: {} };
+        }
+        return monthMap[mm];
+      };
+      const ensureDay = function (dd) {
+        if (!dayMap[dd]) dayMap[dd] = { orders: 0, gross: 0, rev: 0, ck: 0, tm: 0, exp: 0 };
+        return dayMap[dd];
+      };
+
+      const overdueList = [];
+      const waitingList = [];
+      const missingAfterList = [];
+      const noteExtraList = [];
+      const matchedOrders = [];
+      let receivablePending = 0; // Công nợ / Tiền chờ thu từ đơn chưa thanh toán
+      let receivableCount = 0;
+      let allTimeGross = 0, allTimeRev = 0, allTimeCK = 0, allTimeTM = 0, allTimeShoes = 0;
+
+      const qLower = queryText.toLowerCase();
+      const qDigits = qLower.replace(/\D/g, '');
+      const todayMs = new Date(todayStr + 'T00:00:00Z').getTime();
+
+      orders.forEach(function (o) {
+        if (statusCounts[o.status] !== undefined) statusCounts[o.status]++;
+        const finalAmt = o.total + o.extraFeeVal;
+        const shoeCount = o.shoes.length > 0 ? o.shoes.length : 1;
+        allTimeShoes += shoeCount;
+
+        const diffDays = o.dateStr
+          ? Math.floor((todayMs - new Date(o.dateStr + 'T00:00:00Z').getTime()) / 86400000)
+          : 0;
+
+        // Tồn đọng & vấn đề đơn hàng
+        if (o.status === 'RECEIVED' || o.status === 'PROCESSING') {
+          o.items.forEach(function (it) {
+            if (it.status !== 'PROCESSED') {
+              const cat = catLabels[svcCatById[it.id] || it.category] || 'Khác';
+              pendingSvc[cat] = (pendingSvc[cat] || 0) + (Number(it.qty) || 1);
+            }
+          });
+          if (diffDays >= 4) {
+            overdueList.push(o.id + ' | ' + o.customerName + ' | Trễ ' + diffDays + 'n | Lý do: ' + (o.delayNote || 'chưa ghi'));
+          }
+          if ((o.customerNote && o.customerNote.trim()) || o.extraFeeVal !== 0) {
+            noteExtraList.push(o.id + ' (' + o.customerName + '): GC="' + (o.customerNote || '') + '", PS=' + fmtVnd(o.extraFeeVal) + ' ' + o.extraFeeReason);
+          }
+        }
+
+        if (o.status === 'PROCESSED') {
+          const reqAfter = o.shoes.length > 0
+            ? o.shoes.reduce(function (s, x) { return s + Math.max((x.images || []).length, 1); }, 0)
+            : Math.max(o.images.length, 1);
+          const curAfter = o.imagesAfter.filter(function (u) { return u && String(u).trim(); }).length;
+          waitingList.push(o.id + ' (' + o.customerName + ', ' + diffDays + 'n' + (canSeeMoney ? ', ' + fmtVnd(finalAmt) : '') + ')');
+          if (curAfter < reqAfter && reqAfter > 0) {
+            missingAfterList.push(o.id + ' (' + curAfter + '/' + reqAfter + ')');
+          }
+        }
+
+        // Công nợ chờ thu
+        if (['RECEIVED', 'PROCESSING', 'PROCESSED'].includes(o.status)) {
+          receivablePending += finalAmt;
+          receivableCount++;
+        }
+
+        // Tra cứu đích danh đơn/khách theo câu hỏi
+        if (qLower.length >= 3) {
+          const idHit = o.id && qLower.includes(String(o.id).toLowerCase());
+          const pClean = String(o.customerPhone || '').replace(/\D/g, '');
+          const phoneHit = qDigits.length >= 6 && pClean.includes(qDigits);
+          const nameHit = o.customerName && o.customerName.length >= 3 && qLower.includes(o.customerName.toLowerCase());
+          if (idHit || phoneHit || nameHit) {
+            const itemsTxt = o.items.map(function (i) { return i.name + ' x' + i.qty; }).join(', ');
+            matchedOrders.push(
+              o.id + ' | ' + o.rawDate + ' | ' + o.customerName + ' (' + o.customerPhone + ') | ' + o.status +
+              (canSeeMoney ? ' | ' + fmtVnd(finalAmt) + ' (' + (o.paymentMethod || 'Chưa TT') + ')' : '') +
+              ' | DV: ' + itemsTxt + ' | GC: ' + (o.customerNote || 'không') + ' | Trễ: ' + (o.delayNote || 'không')
+            );
+          }
+        }
+
+        // Tổng hợp dịch vụ & tài chính theo tháng/ngày
+        const ordMonth = o.dateStr ? o.dateStr.substring(0, 7) : '';
+        o.items.forEach(function (it) {
+          const cat = catLabels[svcCatById[it.id] || it.category] || 'Khác';
+          const qty = Number(it.qty) || 1;
+          totalSvcQty[cat] = (totalSvcQty[cat] || 0) + qty;
+          if (ordMonth) {
+            const mo = ensureMonth(ordMonth);
+            mo.svc[cat] = (mo.svc[cat] || 0) + qty;
+          }
+        });
+
+        if (canSeeMoney) {
+          allTimeGross += finalAmt;
+          if (o.dateStr) {
+            const mo = ensureMonth(ordMonth);
+            mo.orders++;
+            mo.shoes += shoeCount;
+            mo.gross += finalAmt;
+            const dy = ensureDay(o.dateStr);
+            dy.orders++;
+            dy.gross += finalAmt;
+          }
+          if (o.status === 'PAID' || o.status === 'DELIVERED') {
+            allTimeRev += finalAmt;
+            if (o.paymentMethod === 'CASH') allTimeTM += finalAmt; else allTimeCK += finalAmt;
+            if (o.payDateStr) {
+              const pMo = ensureMonth(o.payDateStr.substring(0, 7));
+              pMo.rev += finalAmt;
+              if (o.paymentMethod === 'CASH') pMo.tm += finalAmt; else pMo.ck += finalAmt;
+              const pDy = ensureDay(o.payDateStr);
+              pDy.rev += finalAmt;
+              if (o.paymentMethod === 'CASH') pDy.tm += finalAmt; else pDy.ck += finalAmt;
+            }
+          }
+          const ph = String(o.customerPhone || '').trim();
+          if (ph && /^\d+$/.test(ph.replace(/[\s\.\-\+]/g, ''))) {
+            if (!customerMap[ph]) customerMap[ph] = { name: o.customerName, phone: ph, count: 0, paid: 0 };
+            customerMap[ph].count++;
+            if (o.status === 'PAID' || o.status === 'DELIVERED') customerMap[ph].paid += finalAmt;
+          }
+        }
+      });
+
+      // Tổng hợp chi phí
+      let allTimeExp = 0, allTimeSupply = 0, allTimeFixed = 0;
+      const detailedExpensesForRequested = [];
+      const targetMonthsForExp = periods.months.length > 0 ? periods.months : [thisMonth];
+
+      if (canSeeMoney) {
+        expenses.forEach(function (e) {
+          const amt = Number(e.amount) || 0;
+          const dStr = normalizeDateStr(e.date);
+          const mStr = dStr ? dStr.substring(0, 7) : '';
+          allTimeExp += amt;
+          if (e.cat === 'SUPPLY') allTimeSupply += amt; else allTimeFixed += amt;
+
+          if (mStr) {
+            const mo = ensureMonth(mStr);
+            mo.exp += amt;
+            if (e.cat === 'SUPPLY') mo.expSupply += amt; else mo.expFixed += amt;
+          }
+          if (dStr) {
+            ensureDay(dStr).exp += amt;
+          }
+          if (
+            (periods.dates.length > 0 && periods.dates.includes(dStr)) ||
+            targetMonthsForExp.includes(mStr)
+          ) {
+            detailedExpensesForRequested.push(dStr + ' | ' + (e.name || 'Chi phí') + ' | ' + (e.cat === 'SUPPLY' ? 'Vật tư/VH' : 'Cố định') + ' | ' + fmtVnd(amt));
+          }
+        });
+      }
+
+      // Xây dựng chuỗi ngữ cảnh cô đọng, đầy đủ mọi mảng
+      const lines = [
+        'Ngày hiện tại: ' + todayStr + ' | Hôm qua: ' + yestStr + ' | Tổng đơn lịch sử: ' + orders.length + ' đơn (' + allTimeShoes + ' đôi).',
+        'Trạng thái kho đơn: Mới nhận=' + statusCounts.RECEIVED + ', Đang làm=' + statusCounts.PROCESSING + ', Đã xong chờ lấy=' + statusCounts.PROCESSED + ', Đã TT=' + statusCounts.PAID + ', Đã trả=' + statusCounts.DELIVERED + '.',
+        'Dịch vụ CHƯA LÀM XONG: ' + Object.keys(pendingSvc).map(function (k) { return k + '=' + pendingSvc[k]; }).join(', ') + '.',
+        'Tổng cơ cấu dịch vụ toàn thời gian: ' + Object.keys(totalSvcQty).map(function (k) { return k + '=' + totalSvcQty[k]; }).join(', ') + '.'
+      ];
+
+      if (canSeeMoney) {
+        lines.push(
+          '\n[TỔNG HỢP DÒNG TIỀN TOÀN THỜI GIAN]:\n' +
+          '- Tổng Doanh số: ' + fmtVnd(allTimeGross) + ' | Thực thu: ' + fmtVnd(allTimeRev) + ' (CK: ' + fmtVnd(allTimeCK) + ', TM: ' + fmtVnd(allTimeTM) + ')\n' +
+          '- Tổng Chi phí: ' + fmtVnd(allTimeExp) + ' (Vật tư/VH: ' + fmtVnd(allTimeSupply) + ', Cố định: ' + fmtVnd(allTimeFixed) + ')\n' +
+          '- Dòng tiền ròng lũy kế: ' + fmtVnd(allTimeRev - allTimeExp) + '\n' +
+          '- Tiền chờ thu (Công nợ ' + receivableCount + ' đơn chưa TT): ' + fmtVnd(receivablePending)
+        );
+
+        // Bảng dòng tiền TẤT CẢ CÁC THÁNG (rất gọn, chỉ ~1 dòng/tháng -> hỏi tháng nào cũng trả lời chính xác 100%)
+        const allMonthsSorted = Object.keys(monthMap).sort();
+        const monthlyRows = allMonthsSorted.map(function (mm) {
+          const x = monthMap[mm];
+          const net = x.rev - x.exp;
+          const svcStr = Object.keys(x.svc).map(function (k) { return k + ':' + x.svc[k]; }).join(', ');
+          return '- ' + mm + ': ' + x.orders + ' đơn (' + x.shoes + ' đôi) | Doanh số=' + fmtVnd(x.gross) +
+            ' | Thực thu=' + fmtVnd(x.rev) + ' (CK ' + fmtVnd(x.ck) + ', TM ' + fmtVnd(x.tm) + ')' +
+            ' | Chi phí=' + fmtVnd(x.exp) + ' (VH ' + fmtVnd(x.expSupply) + ', CĐ ' + fmtVnd(x.expFixed) + ')' +
+            ' | Ròng=' + fmtVnd(net) + (periods.months.includes(mm) ? ' | DV: ' + svcStr : '');
+        });
+        lines.push('\n[DÒNG TIỀN CHI TIẾT TỪNG THÁNG]:\n' + (monthlyRows.join('\n') || 'Chưa có dữ liệu'));
+
+        // Số liệu theo ngày (Hôm nay, hôm qua, các ngày được hỏi + 7 ngày gần nhất)
+        const daysToShow = new Set([todayStr, yestStr]);
+        periods.dates.forEach(function (d) { daysToShow.add(d); });
+        Object.keys(dayMap).sort().reverse().slice(0, 7).forEach(function (d) { daysToShow.add(d); });
+
+        // Nếu yêu cầu trích xuất dòng tiền 1 tháng cụ thể -> xuất toàn bộ các ngày phát sinh của tháng đó
+        if (periods.askExtractDetail && periods.months.length > 0 && periods.months.length <= 2) {
+          Object.keys(dayMap).forEach(function (d) {
+            if (periods.months.includes(d.substring(0, 7))) daysToShow.add(d);
+          });
+        }
+
+        const dayLines = Array.from(daysToShow).sort().reverse().map(function (d) {
+          const x = dayMap[d] || { orders: 0, gross: 0, rev: 0, ck: 0, tm: 0, exp: 0 };
+          return '- ' + d + ': ' + x.orders + ' đơn | Doanh số=' + fmtVnd(x.gross) + ' | Thực thu=' + fmtVnd(x.rev) + ' (CK ' + fmtVnd(x.ck) + ', TM ' + fmtVnd(x.tm) + ') | Chi=' + fmtVnd(x.exp) + ' | Ròng=' + fmtVnd(x.rev - x.exp);
+        });
+        lines.push('\n[DÒNG TIỀN THEO NGÀY]:\n' + dayLines.join('\n'));
+
+        // Chi tiết các khoản chi của kỳ đang hỏi (hoặc tháng hiện tại)
+        if (detailedExpensesForRequested.length > 0) {
+          lines.push('\n[CHI TIẾT KHOẢN CHI (' + targetMonthsForExp.join(', ') + ') - ' + detailedExpensesForRequested.length + ' khoản]:\n' +
+            detailedExpensesForRequested.slice(0, 45).join('\n'));
+        }
+
+        // Top khách VIP
+        const topVip = Object.values(customerMap)
+          .sort(function (a, b) { return b.paid - a.paid; })
+          .slice(0, 10)
+          .map(function (c, idx) { return (idx + 1) + '. ' + c.name + ' (' + c.phone + '): ' + c.count + ' đơn, đã TT ' + fmtVnd(c.paid); });
+        if (topVip.length > 0) {
+          lines.push('\n[TOP 10 KHÁCH VIP]:\n' + topVip.join('\n'));
+        }
+
+        // Nhân sự & Chấm công tháng hiện tại (hoặc tháng hỏi)
+        const staffMonth = periods.months.length === 1 ? periods.months[0] : thisMonth;
+        if (data.users.length > 0 || data.timesheets.length > 0) {
+          const staffRows = data.users
+            .filter(function (u) { return u.role !== 'owner'; })
+            .map(function (u) {
+              const uTs = data.timesheets.filter(function (t) { return t.username === u.username && String(t.date || '').startsWith(staffMonth); });
+              const uSch = data.schedules.filter(function (s) { return s.username === u.username && String(s.date || '').startsWith(staffMonth); });
+              const daysIn = new Set(uTs.filter(function (t) { return t.type === 'in'; }).map(function (t) { return t.date; })).size;
+              const approved = uSch.filter(function (s) { return s.status === 'approved'; }).length;
+              const pending = uSch.filter(function (s) { return s.status === 'pending'; }).length;
+              return '- ' + (u.name || u.username) + ' (' + (u.work_type || 'parttime') + '): check-in ' + daysIn + ' ngày, lịch duyệt ' + approved + ', chờ duyệt ' + pending;
+            });
+          if (staffRows.length > 0) {
+            lines.push('\n[NHÂN SỰ & CHẤM CÔNG THÁNG ' + staffMonth + ']:\n' + staffRows.join('\n'));
+          }
+        }
+      }
+
+      // Mục tồn đọng & cảnh báo vận hành
+      lines.push('\n[ĐƠN QUÁ HẠN >= 4 NGÀY (' + overdueList.length + ')]:\n' + (overdueList.slice(0, 15).join('\n') || 'Không có'));
+      lines.push('\n[ĐÃ XONG CHỜ KHÁCH LẤY (' + waitingList.length + ')]: ' + (waitingList.slice(0, 15).join('; ') || 'Không có'));
+      lines.push('[ĐƠN THIẾU ẢNH AFTER (' + missingAfterList.length + ')]: ' + (missingAfterList.slice(0, 15).join(', ') || 'Không có'));
+      lines.push('[ĐƠN ĐANG LÀM CÓ GHI CHÚ / PHÁT SINH (' + noteExtraList.length + ')]: ' + (noteExtraList.slice(0, 12).join('; ') || 'Không có'));
+
+      if (matchedOrders.length > 0) {
+        lines.push('\n[CHI TIẾT ĐƠN HÀNG KHỚP CÂU HỎI]:\n' + matchedOrders.slice(0, 10).join('\n'));
+      }
+
+      return lines.join('\n');
+    }
+
+    // Chuyển Markdown (bảng, in đậm, gạch đầu dòng) sang HTML đẹp trên điện thoại
+    function formatReply(text) {
+      const rawLines = String(text || '').split('\n');
+      let html = '';
+      let i = 0;
+
+      function inlineFmt(s) {
+        return safeEscape(s)
+          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+          .replace(/`([^`]+)`/g, '<code class="bg-slate-100 px-1 rounded text-[11px]">$1</code>');
+      }
+
+      while (i < rawLines.length) {
+        const line = rawLines[i].trim();
+        // Nhận diện bảng Markdown
+        if (line.startsWith('|') && line.endsWith('|') && i + 1 < rawLines.length && /^\|[\s\-:|]+\|$/.test(rawLines[i + 1].trim())) {
+          const headers = line.slice(1, -1).split('|').map(function (c) { return c.trim(); });
+          i += 2;
+          const rows = [];
+          while (i < rawLines.length && rawLines[i].trim().startsWith('|') && rawLines[i].trim().endsWith('|')) {
+            rows.push(rawLines[i].trim().slice(1, -1).split('|').map(function (c) { return c.trim(); }));
+            i++;
+          }
+          html += '<div class="tgs-ai-table-wrap"><table class="tgs-ai-table"><thead><tr>' +
+            headers.map(function (h) { return '<th>' + inlineFmt(h) + '</th>'; }).join('') +
+            '</tr></thead><tbody>' +
+            rows.map(function (r) {
+              return '<tr>' + r.map(function (c) { return '<td>' + inlineFmt(c) + '</td>'; }).join('') + '</tr>';
+            }).join('') +
+            '</tbody></table></div>';
+          continue;
+        }
+
+        if (/^###\s+/.test(line)) {
+          html += '<div class="font-bold text-[#083A9C] mt-2 mb-0.5">' + inlineFmt(line.replace(/^###\s+/, '')) + '</div>';
+        } else if (/^##\s+/.test(line)) {
+          html += '<div class="font-bold text-[#0B192C] text-[13px] mt-2 mb-0.5">' + inlineFmt(line.replace(/^##\s+/, '')) + '</div>';
+        } else if (/^[-*•]\s+/.test(line)) {
+          html += '<div>• ' + inlineFmt(line.replace(/^[-*•]\s+/, '')) + '</div>';
+        } else if (line === '') {
+          html += '<div class="h-1.5"></div>';
+        } else {
+          html += '<div>' + inlineFmt(line) + '</div>';
+        }
+        i++;
+      }
+      return html;
+    }
+
+    function appendBotMessage(rawText) {
+      const box = document.getElementById('tgsAiMessages');
+      if (!box) return;
+      const botEl = document.createElement('div');
+      botEl.className = 'tgs-ai-bot';
+      botEl.innerHTML = formatReply(rawText);
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'tgs-ai-copy-btn';
+      copyBtn.innerHTML = '<i class="fa-regular fa-copy"></i> Sao chép';
+      copyBtn.onclick = function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(rawText).then(function () {
+            copyBtn.innerHTML = '<i class="fa-solid fa-check text-emerald-600"></i> Đã chép';
+            setTimeout(function () { copyBtn.innerHTML = '<i class="fa-regular fa-copy"></i> Sao chép'; }, 1500);
+          });
+        }
+      };
+      botEl.appendChild(copyBtn);
+      box.appendChild(botEl);
+      box.scrollTop = box.scrollHeight;
     }
 
     function syncVisibility() {
@@ -10462,7 +11048,7 @@ window.calculateEmployeeSalary = async function() {
         const now = new Date();
         const urgent = st.orders.filter(function (o) {
           if (!['RECEIVED', 'PROCESSING'].includes(o.status)) return false;
-          const d = new Date(String(o.date || '').substring(0, 10));
+          const d = new Date(normalizeDateStr(o.date));
           return !isNaN(d.getTime()) && Math.floor((now - d) / 86400000) >= 4;
         }).length;
         if (urgent > 0) {
@@ -10478,7 +11064,6 @@ window.calculateEmployeeSalary = async function() {
       const overlay = document.getElementById('tgsAiOverlay');
       const bubble = document.getElementById('tgsAiBubble');
       if (!overlay) return;
-
       if (show) {
         overlay.style.display = 'flex';
         if (bubble) bubble.style.display = 'none';
@@ -10502,12 +11087,17 @@ window.calculateEmployeeSalary = async function() {
       box.innerHTML =
         '<div class="tgs-ai-bot">' +
         'Chào bạn! Mình là <strong>Trợ lý AI Trạm Giày Sạch</strong>.<br>' +
-        'Bạn có thể hỏi doanh số/doanh thu theo ngày hoặc tháng, tra đơn <strong>BON-...</strong>, xem tồn đọng hoặc hỏi bất kỳ kiến thức nào bên ngoài.' +
+        'Mình có thể <strong>trích xuất & so sánh dòng tiền mọi tháng/ngày</strong>, thống kê chi phí – công nợ, kiểm tra toàn bộ đơn tồn đọng, khách VIP, nhân sự và trả lời mọi câu hỏi ngoài lề.' +
         '</div>';
     }
 
-    window.tgsClearAI = function () {
+    window.tgsRefreshAILedger = function () {
       chatHistory = [];
+      archiveCache.loaded = false;
+      archiveCache.orders = [];
+      archiveCache.expenses = [];
+      archiveCache.timesheets = [];
+      archiveCache.schedules = [];
       renderWelcome();
     };
 
@@ -10516,131 +11106,6 @@ window.calculateEmployeeSalary = async function() {
       if (input) input.value = promptText;
       window.tgsSendAI();
     };
-
-    function formatReply(text) {
-      let safe = safeEscape(text || '');
-      safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-      safe = safe.replace(/^\s*[-*]\s+/gm, '• ');
-      safe = safe.replace(/\n/g, '<br>');
-      return safe;
-    }
-
-    // Tổng hợp gọn trên trình duyệt -> không gọi thêm Supabase
-    function buildLocalSummary(queryText) {
-      const st = getAppState();
-      if (!st) return '';
-      const orders = Array.isArray(st.orders) ? st.orders : [];
-      const expenses = Array.isArray(st.expenses) ? st.expenses : [];
-      const role = st.role || 'staff';
-      const canSeeMoney = (role === 'owner' || role === 'manager');
-
-      const now = new Date();
-      const fmt = function (d) {
-        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-      };
-      const todayStr = fmt(now);
-      const yest = new Date(now);
-      yest.setDate(yest.getDate() - 1);
-      const yestStr = fmt(yest);
-      const thisMonth = todayStr.substring(0, 7);
-
-      const targetDates = new Set([todayStr, yestStr]);
-      const dmyAll = queryText.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\b/g) || [];
-      dmyAll.forEach(function (m) {
-        const p = m.split(/[\/\-]/);
-        targetDates.add(p[2] + '-' + p[1].padStart(2, '0') + '-' + p[0].padStart(2, '0'));
-      });
-      const ymdAll = queryText.match(/\b(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})\b/g) || [];
-      ymdAll.forEach(function (m) {
-        const p = m.split(/[\/\-]/);
-        targetDates.add(p[0] + '-' + p[1].padStart(2, '0') + '-' + p[2].padStart(2, '0'));
-      });
-
-      const dayMap = {};
-      const getDay = function (k) {
-        if (!dayMap[k]) dayMap[k] = { count: 0, gross: 0, rev: 0, ck: 0, tm: 0 };
-        return dayMap[k];
-      };
-
-      const overdueList = [];
-      const waitingList = [];
-      const missingAfterList = [];
-      const matchedList = [];
-      let monthGross = 0, monthRev = 0, monthCount = 0;
-
-      const qLower = queryText.toLowerCase();
-      const qDigits = qLower.replace(/\D/g, '');
-
-      orders.forEach(function (o) {
-        const cust = o.customer || {};
-        const amt = (Number(o.total) || 0) + (Number(o.extraFeeVal) || 0);
-        const dStr = String(o.date || '').substring(0, 10);
-        const diffDays = dStr ? Math.floor((now - new Date(dStr)) / 86400000) : 0;
-
-        if (['RECEIVED', 'PROCESSING'].includes(o.status) && diffDays >= 4) {
-          overdueList.push(o.id + ' (' + (cust.name || '') + ', ' + diffDays + ' ngày, trễ: ' + (o.delayNote || 'chưa ghi') + ')');
-        }
-        if (o.status === 'PROCESSED') {
-          const reqAfter = (o.shoes && o.shoes.length)
-            ? o.shoes.reduce(function (s, x) { return s + Math.max((x.images || []).length, 1); }, 0)
-            : Math.max((o.images || []).length, 1);
-          const curAfter = (o.imagesAfter || []).filter(function (u) { return u && String(u).trim(); }).length;
-          waitingList.push(o.id + ' (' + (cust.name || '') + ', ' + diffDays + ' ngày)');
-          if (curAfter < reqAfter) {
-            missingAfterList.push(o.id + ' (' + curAfter + '/' + reqAfter + ' ảnh)');
-          }
-        }
-
-        if (qLower.length >= 3) {
-          const idHit = o.id && qLower.includes(String(o.id).toLowerCase());
-          const phoneClean = String(cust.phone || '').replace(/\D/g, '');
-          const phoneHit = qDigits.length >= 6 && phoneClean.includes(qDigits);
-          if (idHit || phoneHit) {
-            const itemsTxt = (o.items || []).map(function (i) { return i.name + ' x' + i.qty; }).join(', ');
-            matchedList.push(o.id + ' | ' + (cust.name || '') + ' (' + (cust.phone || '') + ') | ' + o.status + ' | ' + amt.toLocaleString('vi-VN') + 'đ | DV: ' + itemsTxt + ' | Ghi chú: ' + (cust.note || 'không'));
-          }
-        }
-
-        if (canSeeMoney && dStr) {
-          const g = getDay(dStr);
-          g.count++;
-          g.gross += amt;
-          if (dStr.startsWith(thisMonth)) { monthCount++; monthGross += amt; }
-
-          if (o.status === 'PAID' || o.status === 'DELIVERED') {
-            const payStr = String(o.payment_date || dStr).substring(0, 10);
-            const p = getDay(payStr);
-            p.rev += amt;
-            if (o.paymentMethod === 'CASH') p.tm += amt; else p.ck += amt;
-            if (payStr.startsWith(thisMonth)) monthRev += amt;
-          }
-        }
-      });
-
-      const lines = [
-        'Hôm nay: ' + todayStr + ', Hôm qua: ' + yestStr + '. Tổng đơn trên máy: ' + orders.length + '.',
-        'Quá hạn >=4 ngày (' + overdueList.length + '): ' + (overdueList.slice(0, 12).join('; ') || 'Không có'),
-        'Đã xong chờ lấy (' + waitingList.length + '): ' + (waitingList.slice(0, 10).join('; ') || 'Không có'),
-        'Thiếu ảnh After (' + missingAfterList.length + '): ' + (missingAfterList.slice(0, 10).join(', ') || 'Không có')
-      ];
-
-      if (canSeeMoney) {
-        const monthExp = expenses
-          .filter(function (e) { return String(e.date || '').startsWith(thisMonth); })
-          .reduce(function (s, e) { return s + (Number(e.amount) || 0); }, 0);
-        lines.push('Tháng ' + thisMonth + ': ' + monthCount + ' đơn | Doanh số=' + monthGross.toLocaleString('vi-VN') + 'đ | Thực thu=' + monthRev.toLocaleString('vi-VN') + 'đ | Chi phí=' + monthExp.toLocaleString('vi-VN') + 'đ.');
-        targetDates.forEach(function (dt) {
-          const d = dayMap[dt] || { count: 0, gross: 0, rev: 0, ck: 0, tm: 0 };
-          lines.push('Ngày ' + dt + ': ' + d.count + ' đơn tạo | Doanh số=' + d.gross.toLocaleString('vi-VN') + 'đ | Thực thu=' + d.rev.toLocaleString('vi-VN') + 'đ (CK: ' + d.ck.toLocaleString('vi-VN') + 'đ, TM: ' + d.tm.toLocaleString('vi-VN') + 'đ).');
-        });
-      }
-
-      if (matchedList.length > 0) {
-        lines.push('Đơn khớp câu hỏi:\n' + matchedList.slice(0, 6).join('\n'));
-      }
-
-      return lines.join('\n');
-    }
 
     window.tgsSendAI = async function (isRetry) {
       const input = document.getElementById('tgsAiInput');
@@ -10680,6 +11145,15 @@ window.calculateEmployeeSalary = async function() {
         if (!session) throw new Error('Bạn chưa đăng nhập hoặc phiên đã hết hạn.');
 
         const st = getAppState();
+        const role = (st && st.role) ? st.role : 'staff';
+        const canSeeMoney = (role === 'owner' || role === 'manager');
+        const periods = extractRequestedPeriods(text, new Date());
+
+        // Tự động nạp sổ cái các tháng cũ 1 lần duy nhất nếu câu hỏi cần
+        await ensureArchiveIfNeeded(client, st, periods, canSeeMoney);
+
+        const contextSummary = buildFullShopContext(text, st);
+
         const res = await fetch('/api/ai-chat', {
           method: 'POST',
           headers: {
@@ -10689,8 +11163,8 @@ window.calculateEmployeeSalary = async function() {
           body: JSON.stringify({
             message: text,
             history: chatHistory,
-            contextSummary: buildLocalSummary(text),
-            role: (st && st.role) ? st.role : 'staff'
+            contextSummary: contextSummary,
+            role: role
           })
         });
 
@@ -10708,10 +11182,7 @@ window.calculateEmployeeSalary = async function() {
         if (!res.ok || data.error) throw new Error(data.error || ('HTTP ' + res.status));
 
         typingEl.remove();
-        const botEl = document.createElement('div');
-        botEl.className = 'tgs-ai-bot';
-        botEl.innerHTML = formatReply(data.reply);
-        box.appendChild(botEl);
+        appendBotMessage(data.reply);
 
         chatHistory.push({ role: 'user', text: text });
         chatHistory.push({ role: 'assistant', text: data.reply });
@@ -10729,7 +11200,6 @@ window.calculateEmployeeSalary = async function() {
       }
     };
 
-    // Gắn kéo thả + chạm mở chắc chắn cho bong bóng
     function bindBubbleEvents() {
       const bubble = document.getElementById('tgsAiBubble');
       if (!bubble) return;
@@ -10739,9 +11209,7 @@ window.calculateEmployeeSalary = async function() {
       let startX = 0, startY = 0, origLeft = 0, origTop = 0;
 
       function getXY(e) {
-        if (e.touches && e.touches.length > 0) {
-          return { x: e.touches[0].clientX, y: e.touches[0].clientY };
-        }
+        if (e.touches && e.touches.length > 0) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
         return { x: e.clientX, y: e.clientY };
       }
 
@@ -10749,26 +11217,21 @@ window.calculateEmployeeSalary = async function() {
         dragging = true;
         moved = false;
         const pt = getXY(e);
-        startX = pt.x;
-        startY = pt.y;
+        startX = pt.x; startY = pt.y;
         const rect = bubble.getBoundingClientRect();
-        origLeft = rect.left;
-        origTop = rect.top;
+        origLeft = rect.left; origTop = rect.top;
       }
 
       function onMove(e) {
         if (!dragging) return;
         const pt = getXY(e);
-        const dx = pt.x - startX;
-        const dy = pt.y - startY;
-
+        const dx = pt.x - startX, dy = pt.y - startY;
         if (!moved && Math.hypot(dx, dy) > 8) {
           moved = true;
           bubble.style.right = 'auto';
           bubble.style.bottom = 'auto';
           bubble.classList.add('dragging');
         }
-
         if (moved) {
           if (e.cancelable) e.preventDefault();
           const maxL = window.innerWidth - bubble.offsetWidth - 6;
@@ -10782,7 +11245,6 @@ window.calculateEmployeeSalary = async function() {
         if (!dragging) return;
         dragging = false;
         bubble.classList.remove('dragging');
-
         if (moved) {
           lastDragEndTime = Date.now();
           const rect = bubble.getBoundingClientRect();
@@ -10794,7 +11256,6 @@ window.calculateEmployeeSalary = async function() {
         }
       }
 
-      // Chạm/Click để mở cửa sổ chat (chỉ bỏ qua nếu vừa kéo thả xong)
       bubble.addEventListener('click', function () {
         if (Date.now() - lastDragEndTime < 350) return;
         window.tgsToggleAI(true);
