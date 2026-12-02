@@ -1,21 +1,30 @@
 const SUPABASE_URL = 'https://hlmpqachgklowhozqbqj.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhsbXBxYWNoZ2tsb3dob3pxYnFqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU2NTA3NTksImV4cCI6MjEwMTIyNjc1OX0.9ZBOIqVvgvcPLDrIf_d4EV3KAlyPQnEsVTG3vU4hlAI';
 
-// =========================================================================
-// 1. XÁC THỰC & TRUY VẤN SUPABASE
-// =========================================================================
+// Fetch có giới hạn thời gian chống treo vô hạn
+async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function verifySupabaseAuth(req) {
   const authHeader = req.headers.authorization || '';
   if (!authHeader.startsWith('Bearer ')) return { ok: false };
   const token = authHeader.split(' ')[1].trim();
 
-  const userResponse = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+  const userResponse = await fetchWithTimeout(`${SUPABASE_URL}/auth/v1/user`, {
     method: 'GET',
     headers: {
       'Authorization': `Bearer ${token}`,
       'apikey': SUPABASE_ANON_KEY
     }
-  });
+  }, 6000);
+
   if (!userResponse.ok) return { ok: false };
   const user = await userResponse.json();
   return { ok: true, token, user };
@@ -29,7 +38,7 @@ async function supaQuery(path, token, range = null) {
   };
   if (range) headers['Range'] = range;
 
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers });
+  const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/${path}`, { headers }, 7000);
   if (!res.ok) {
     const errTxt = await res.text();
     throw new Error(`Supabase lỗi (${res.status}): ${errTxt.substring(0, 150)}`);
@@ -37,7 +46,7 @@ async function supaQuery(path, token, range = null) {
   return await res.json();
 }
 
-async function supaFetchAll(path, token, maxRows = 5000) {
+async function supaFetchAll(path, token, maxRows = 3000) {
   let all = [];
   const step = 1000;
   for (let from = 0; from < maxRows; from += step) {
@@ -77,26 +86,23 @@ function parseJsonSafe(val) {
   return Array.isArray(val) ? val : [];
 }
 
-// =========================================================================
-// 2. KHAI BÁO 6 CÔNG CỤ CHO GEMINI
-// =========================================================================
 const AI_TOOLS = [
   {
     functionDeclarations: [
       {
         name: "get_finance_summary",
-        description: "Tính toán chính xác Doanh số (tổng tiền đơn tạo), Doanh thu thực thu (tiền đã thu chuyển khoản/tiền mặt), Chi phí, Lợi nhuận ròng, Tổng số đơn, Tổng số đôi giày và cơ cấu dịch vụ trong một khoảng thời gian bất kỳ. Chỉ dùng cho Chủ/Quản lý.",
+        description: "Tính toán chính xác Doanh số (tổng tiền đơn tạo), Doanh thu thực thu (tiền đã thu chuyển khoản/tiền mặt), Chi phí, Lợi nhuận ròng, Tổng số đơn, Tổng số đôi giày và cơ cấu dịch vụ trong một khoảng thời gian bất kỳ (ví dụ hôm qua thì start_date và end_date cùng là ngày hôm qua). Chỉ dùng cho Chủ/Quản lý.",
         parameters: {
           type: "OBJECT",
           properties: {
-            start_date: { type: "STRING", description: "Ngày bắt đầu định dạng YYYY-MM-DD (bỏ trống nếu xem từ đầu)." },
-            end_date: { type: "STRING", description: "Ngày kết thúc định dạng YYYY-MM-DD (bỏ trống nếu xem đến hiện tại)." }
+            start_date: { type: "STRING", description: "Ngày bắt đầu định dạng YYYY-MM-DD." },
+            end_date: { type: "STRING", description: "Ngày kết thúc định dạng YYYY-MM-DD." }
           }
         }
       },
       {
         name: "get_order_issues",
-        description: "Quét toàn bộ vấn đề tồn đọng hiện tại: số lượng đơn theo trạng thái, tổng dịch vụ chưa làm, đơn quá hạn chưa xong, đơn đã xong chờ khách lấy, đơn thiếu ảnh After và đơn có ghi chú/phát sinh.",
+        description: "Quét vấn đề tồn đọng hiện tại: số lượng đơn theo trạng thái, dịch vụ chưa làm, đơn quá hạn chưa xong, đơn đã xong chờ khách lấy, đơn thiếu ảnh After và đơn có ghi chú/phát sinh.",
         parameters: {
           type: "OBJECT",
           properties: {
@@ -106,7 +112,7 @@ const AI_TOOLS = [
       },
       {
         name: "search_orders",
-        description: "Tìm kiếm chi tiết đơn hàng trong toàn bộ lịch sử Supabase theo mã đơn (VD: BON-4105), tên khách, SĐT, trạng thái hoặc khoảng ngày.",
+        description: "Tìm kiếm chi tiết đơn hàng theo mã đơn (VD: BON-4105), tên khách, SĐT, trạng thái hoặc khoảng ngày.",
         parameters: {
           type: "OBJECT",
           properties: {
@@ -114,13 +120,13 @@ const AI_TOOLS = [
             status: { type: "STRING", description: "Trạng thái: RECEIVED, PROCESSING, PROCESSED, PAID, DELIVERED." },
             start_date: { type: "STRING", description: "Từ ngày YYYY-MM-DD." },
             end_date: { type: "STRING", description: "Đến ngày YYYY-MM-DD." },
-            limit: { type: "INTEGER", description: "Số đơn tối đa trả về (mặc định 15, tối đa 40)." }
+            limit: { type: "INTEGER", description: "Số đơn tối đa trả về (mặc định 15, tối đa 30)." }
           }
         }
       },
       {
         name: "get_expenses",
-        description: "Tra cứu danh sách và tổng số tiền các khoản chi phí theo khoảng ngày hoặc từ khóa. Chỉ dùng cho Chủ/Quản lý.",
+        description: "Tra cứu danh sách và tổng tiền chi phí theo khoảng ngày hoặc từ khóa. Chỉ dùng cho Chủ/Quản lý.",
         parameters: {
           type: "OBJECT",
           properties: {
@@ -132,7 +138,7 @@ const AI_TOOLS = [
       },
       {
         name: "get_top_customers",
-        description: "Xem bảng xếp hạng khách hàng VIP chi tiêu nhiều nhất từ trước đến nay. Chỉ dùng cho Chủ/Quản lý.",
+        description: "Xem bảng xếp hạng khách hàng VIP chi tiêu nhiều nhất. Chỉ dùng cho Chủ/Quản lý.",
         parameters: {
           type: "OBJECT",
           properties: {
@@ -142,7 +148,7 @@ const AI_TOOLS = [
       },
       {
         name: "get_staff_attendance",
-        description: "Kiểm tra tình hình chấm công và lịch làm việc đăng ký của nhân viên trong một tháng cụ thể. Chỉ dùng cho Chủ/Quản lý.",
+        description: "Kiểm tra chấm công và lịch làm việc của nhân viên theo tháng. Chỉ dùng cho Chủ/Quản lý.",
         parameters: {
           type: "OBJECT",
           properties: {
@@ -155,9 +161,6 @@ const AI_TOOLS = [
   }
 ];
 
-// =========================================================================
-// 3. THỰC THI CÔNG CỤ TRA CỨU SUPABASE
-// =========================================================================
 async function executeAITool(name, args, token, userRole, vnDate) {
   const isManagerOrOwner = (userRole === 'owner' || userRole === 'manager');
 
@@ -168,45 +171,30 @@ async function executeAITool(name, args, token, userRole, vnDate) {
     const end = (args.end_date || "").trim();
     const ordersMap = new Map();
 
+    // Tối ưu: chỉ lấy các đơn trong khoảng ngày cần tính để trả về cực nhanh
     let q1 = `orders?select=id,date,total,extra_fee_val,status,payment_method,customer_phone,items,shoes&order=date.desc`;
     if (start) q1 += `&date=gte.${encodeURIComponent(start + ' 00:00')}`;
     if (end) q1 += `&date=lte.${encodeURIComponent(end + ' 23:59:59')}`;
     const createdOrders = await supaFetchAll(q1, token);
     createdOrders.forEach(o => ordersMap.set(o.id, o));
 
+    // Lấy thêm đơn thanh toán rơi vào khoảng ngày này (nếu có lọc ngày)
     if (start || end) {
       const targetStart = start || end;
       const targetEnd = end || start;
-      const d1 = new Date(targetStart + 'T00:00:00Z');
-      const d2 = new Date(targetEnd + 'T00:00:00Z');
-      const daySpan = Math.round((d2 - d1) / 86400000);
-
-      let q2List = [];
-      if (daySpan <= 31 && targetStart.substring(0, 7) === targetEnd.substring(0, 7)) {
-        const filterStr = daySpan === 0 ? targetStart : targetStart.substring(0, 7);
-        q2List = await supaFetchAll(
-          `orders?select=id,date,total,extra_fee_val,status,payment_method,customer_phone&status=in.(PAID,DELIVERED)&payment_method=ilike.${encodeURIComponent('*' + filterStr + '*')}`,
-          token
-        );
-      } else {
-        q2List = await supaFetchAll(
-          `orders?select=id,date,total,extra_fee_val,status,payment_method,customer_phone&status=in.(PAID,DELIVERED)&order=date.desc`,
-          token
-        );
-      }
-      q2List.forEach(o => { if (!ordersMap.has(o.id)) ordersMap.set(o.id, o); });
+      const filterStr = (targetStart === targetEnd) ? targetStart : targetStart.substring(0, 7);
+      const paidRows = await supaFetchAll(
+        `orders?select=id,date,total,extra_fee_val,status,payment_method,customer_phone,items,shoes&status=in.(PAID,DELIVERED)&payment_method=ilike.${encodeURIComponent('*' + filterStr + '*')}`,
+        token,
+        2000
+      );
+      paidRows.forEach(o => { if (!ordersMap.has(o.id)) ordersMap.set(o.id, o); });
     }
 
     let qExp = `expenses?select=amount,date,cat&order=date.desc`;
     if (start) qExp += `&date=gte.${encodeURIComponent(start)}`;
     if (end) qExp += `&date=lte.${encodeURIComponent(end)}`;
-    const [expenses, services] = await Promise.all([
-      supaFetchAll(qExp, token),
-      supaQuery(`services?select=id,name,category`, token)
-    ]);
-
-    const svcCatById = {};
-    (services || []).forEach(s => { svcCatById[s.id] = s.category; });
+    const expenses = await supaFetchAll(qExp, token, 1500);
 
     const inRange = (dStr) => {
       if (!dStr) return false;
@@ -219,8 +207,6 @@ async function executeAITool(name, args, token, userRole, vnDate) {
     let grossSales = 0, revenue = 0, ckRev = 0, tmRev = 0;
     let totalOrders = 0, totalShoes = 0;
     const uniquePhones = new Set();
-    const svcCounts = {};
-    const catLabels = { CLEAN: 'Vệ sinh', SOLE: 'Thay đế', STAIN: 'Tẩy ố', REPAINT: 'Repaint', GLUE: 'Dán đế', KHAC: 'Khác' };
 
     for (const o of ordersMap.values()) {
       const finalAmt = (Number(o.total) || 0) + (Number(o.extra_fee_val) || 0);
@@ -231,12 +217,6 @@ async function executeAITool(name, args, token, userRole, vnDate) {
         const shoesArr = parseJsonSafe(o.shoes);
         totalShoes += (shoesArr.length > 0 ? shoesArr.length : 1);
         grossSales += finalAmt;
-
-        parseJsonSafe(o.items).forEach(it => {
-          const cat = svcCatById[it.id] || it.category || 'KHAC';
-          const label = catLabels[cat] || 'Khác';
-          svcCounts[label] = (svcCounts[label] || 0) + (Number(it.qty) || 1);
-        });
       }
 
       if (o.status === 'PAID' || o.status === 'DELIVERED') {
@@ -250,13 +230,8 @@ async function executeAITool(name, args, token, userRole, vnDate) {
       }
     }
 
-    let totalExpenses = 0, supplyExp = 0, opExp = 0;
-    expenses.forEach(e => {
-      const amt = Number(e.amount) || 0;
-      totalExpenses += amt;
-      if (e.cat === 'SUPPLY') supplyExp += amt;
-      else opExp += amt;
-    });
+    let totalExpenses = 0;
+    expenses.forEach(e => { totalExpenses += (Number(e.amount) || 0); });
 
     return {
       period: (start || end) ? `${start || 'đầu'} đến ${end || 'hiện tại'}` : "Toàn thời gian",
@@ -268,10 +243,7 @@ async function executeAITool(name, args, token, userRole, vnDate) {
       revenue_transfer_vnd: ckRev,
       revenue_cash_vnd: tmRev,
       total_expenses_vnd: totalExpenses,
-      expenses_supply_vnd: supplyExp,
-      expenses_fixed_vnd: opExp,
-      net_profit_vnd: revenue - totalExpenses,
-      service_breakdown: svcCounts
+      net_profit_vnd: revenue - totalExpenses
     };
   }
 
@@ -280,7 +252,8 @@ async function executeAITool(name, args, token, userRole, vnDate) {
     const [activeOrders, services] = await Promise.all([
       supaFetchAll(
         `orders?select=id,date,customer_name,customer_phone,customer_note,items,shoes,images,images_after,total,extra_fee_val,extra_fee_reason,status,delay_note&status=in.(RECEIVED,PROCESSING,PROCESSED)&order=date.asc`,
-        token
+        token,
+        2000
       ),
       supaQuery(`services?select=id,name,category`, token)
     ]);
@@ -352,13 +325,13 @@ async function executeAITool(name, args, token, userRole, vnDate) {
       active_order_counts: counts,
       pending_services_count: pendingServices,
       overdue_total: overdueOrders.length,
-      overdue_orders: overdueOrders.slice(0, 30),
+      overdue_orders: overdueOrders.slice(0, 25),
       processed_waiting_total: processedWaiting.length,
-      processed_waiting_orders: processedWaiting.slice(0, 25),
+      processed_waiting_orders: processedWaiting.slice(0, 20),
       missing_after_photos_total: missingAfterPhotos.length,
-      missing_after_photos: missingAfterPhotos.slice(0, 25),
+      missing_after_photos: missingAfterPhotos.slice(0, 20),
       special_notes_or_extra_total: specialNotesOrExtra.length,
-      special_notes_or_extra: specialNotesOrExtra.slice(0, 20)
+      special_notes_or_extra: specialNotesOrExtra.slice(0, 15)
     };
   }
 
@@ -367,7 +340,7 @@ async function executeAITool(name, args, token, userRole, vnDate) {
     const status = (args.status || "").trim().toUpperCase();
     const start = (args.start_date || "").trim();
     const end = (args.end_date || "").trim();
-    const limit = Math.min(Math.max(Number(args.limit) || 15, 1), 40);
+    const limit = Math.min(Math.max(Number(args.limit) || 15, 1), 30);
 
     let path = `orders?select=id,date,customer_name,customer_phone,customer_note,items,total,extra_fee_val,extra_fee_reason,status,payment_method,delay_note&order=date.desc&limit=${limit}`;
     if (q) {
@@ -409,12 +382,12 @@ async function executeAITool(name, args, token, userRole, vnDate) {
     if (end) path += `&date=lte.${encodeURIComponent(end)}`;
     if (kw) path += `&name=ilike.${encodeURIComponent('*' + kw + '*')}`;
 
-    const rows = await supaFetchAll(path, token, 2000);
+    const rows = await supaFetchAll(path, token, 1500);
     const total = rows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
     return {
       count: rows.length,
       total_vnd: total,
-      items: rows.slice(0, 30).map(r => ({
+      items: rows.slice(0, 25).map(r => ({
         date: r.date, name: r.name, amount_vnd: Number(r.amount) || 0,
         category: r.cat === 'SUPPLY' ? 'Vận hành/Vật tư' : 'Cố định'
       }))
@@ -423,8 +396,8 @@ async function executeAITool(name, args, token, userRole, vnDate) {
 
   if (name === "get_top_customers") {
     if (!isManagerOrOwner) return { error: "Tài khoản Nhân viên không có quyền xem thống kê khách VIP." };
-    const limit = Math.min(Math.max(Number(args.limit) || 10, 1), 30);
-    const rows = await supaFetchAll(`orders?select=customer_name,customer_phone,total,extra_fee_val,status`, token);
+    const limit = Math.min(Math.max(Number(args.limit) || 10, 1), 25);
+    const rows = await supaFetchAll(`orders?select=customer_name,customer_phone,total,extra_fee_val,status`, token, 3000);
     const map = {};
     rows.forEach(o => {
       const phone = (o.customer_phone || '').trim();
@@ -469,37 +442,36 @@ async function executeAITool(name, args, token, userRole, vnDate) {
   return { error: `Không tìm thấy công cụ: ${name}` };
 }
 
-// =========================================================================
-// 4. GỌI GEMINI API (CÓ FALLBACK MODEL)
-// =========================================================================
 async function callGeminiWithFallback(apiKey, payload) {
-  const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
+  const models = ["gemini-3.8-flash", "gemini-2.5-flash"];
   let lastError = "";
 
   for (const model of models) {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      }
-    );
+    try {
+      const res = await fetchWithTimeout(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        },
+        12000
+      );
 
-    if (res.ok) {
-      const data = await res.json();
-      return { data, model };
-    } else {
-      lastError = await res.text();
-      if (![429, 503, 404].includes(res.status)) break;
+      if (res.ok) {
+        const data = await res.json();
+        return { data, model };
+      } else {
+        lastError = await res.text();
+        if (![429, 503, 404].includes(res.status)) break;
+      }
+    } catch (err) {
+      lastError = err.name === "AbortError" ? `Hết thời gian chờ phản hồi (${model})` : err.message;
     }
   }
   throw new Error(`Gemini API lỗi: ${lastError.substring(0, 220)}`);
 }
 
-// =========================================================================
-// 5. HANDLER CHÍNH CỦA VERCEL SERVERLESS FUNCTION
-// =========================================================================
 module.exports = async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -524,7 +496,6 @@ module.exports = async function handler(req, res) {
     const history = Array.isArray(body.history) ? body.history : [];
     if (!message) return res.status(400).json({ error: "Thiếu nội dung câu hỏi" });
 
-    // Xác minh vai trò thật trực tiếp từ Supabase
     let realRole = 'staff';
     let userName = auth.user?.email || 'Người dùng';
     try {
@@ -551,13 +522,12 @@ module.exports = async function handler(req, res) {
 NGUYÊN TẮC BẮT BUỘC:
 1. Bất cứ khi nào người dùng hỏi về số liệu, đơn hàng, doanh số, doanh thu, chi phí, tồn đọng, ảnh After, khách hàng VIP hoặc chấm công: BẮT BUỘC gọi công cụ tương ứng để lấy dữ liệu thật từ Supabase. Không tự bịa số liệu.
 2. Phân biệt rõ: "Doanh số" = tổng giá trị đơn nhận tạo trong kỳ; "Doanh thu thực thu" = tiền đã thu về (PAID/DELIVERED).
-3. Nếu hỏi so sánh nhiều mốc thời gian, gọi công cụ cho từng mốc rồi đối chiếu rõ ràng.
-4. Nếu câu hỏi là kiến thức ngoài dữ liệu app (kỹ thuật xử lý giày/ố nhựa/da lộn/boost/keo/repaint, soạn tin nhắn báo khách, marketing, kiến thức chung...): Trả lời trực tiếp thật thông minh, sâu sắc và thực tế.
-5. Trình bày gọn gàng, dùng gạch đầu dòng và **in đậm** cho điểm quan trọng để dễ đọc trên điện thoại.`;
+3. Nếu câu hỏi là kiến thức ngoài dữ liệu app (kỹ thuật xử lý giày/ố nhựa/da lộn/boost/keo/repaint, soạn tin nhắn báo khách, marketing, kiến thức chung...): Trả lời trực tiếp thật thông minh, sâu sắc và thực tế.
+4. Trình bày súc tích, dễ đọc trên điện thoại, dùng gạch đầu dòng và **in đậm** cho số liệu/điểm quan trọng.`;
 
     const validHistory = history
       .filter(h => h && typeof h.text === "string" && h.text.trim() !== "")
-      .slice(-6)
+      .slice(-4)
       .map(h => ({
         role: h.role === "assistant" ? "model" : "user",
         parts: [{ text: h.text }]
@@ -567,14 +537,13 @@ NGUYÊN TẮC BẮT BUỘC:
 
     let finalReply = "";
     let usedModel = "";
-    const toolsUsed = [];
 
-    for (let step = 0; step < 4; step++) {
+    for (let step = 0; step < 3; step++) {
       const payload = {
         systemInstruction: { parts: [{ text: systemPrompt }] },
         contents,
         tools: AI_TOOLS,
-        generationConfig: { temperature: 0.4, maxOutputTokens: 1600 }
+        generationConfig: { temperature: 0.4, maxOutputTokens: 1400 }
       };
 
       const { data, model } = await callGeminiWithFallback(apiKey, payload);
@@ -589,7 +558,6 @@ NGUYÊN TẮC BẮT BUỘC:
         const toolResponseParts = await Promise.all(
           functionCalls.map(async (part) => {
             const fc = part.functionCall;
-            toolsUsed.push(fc.name);
             let resultData;
             try {
               resultData = await executeAITool(fc.name, fc.args || {}, auth.token, realRole, vnDate);
@@ -613,10 +581,10 @@ NGUYÊN TẮC BẮT BUỘC:
     }
 
     if (!finalReply) {
-      finalReply = "Mình đã tra cứu dữ liệu nhưng chưa tổng hợp được câu trả lời. Bạn thử hỏi cụ thể hơn nhé!";
+      finalReply = "Mình đã tra cứu dữ liệu nhưng chưa tổng hợp được câu trả lời. Bạn thử hỏi lại nhé!";
     }
 
-    return res.status(200).json({ reply: finalReply, model: usedModel, toolsUsed });
+    return res.status(200).json({ reply: finalReply, model: usedModel });
   } catch (e) {
     return res.status(500).json({ error: e.message });
   }
