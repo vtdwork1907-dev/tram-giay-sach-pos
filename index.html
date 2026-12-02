@@ -10203,7 +10203,7 @@ window.calculateEmployeeSalary = async function() {
         </div>
     </div>
    <!-- ========================================================================= -->
-<!-- TRỢ LÝ AI TOÀN DIỆN - TRẠM GIÀY SẠCH (DÒNG TIỀN, ĐƠN HÀNG, VẬN HÀNH)      -->
+<!-- TRỢ LÝ AI TOÀN DIỆN - TRẠM GIÀY SẠCH (BẢN SẠCH ĐÃ SỬA ĐỦ NGOẶC)           -->
 <!-- ========================================================================= -->
 <style>
   #tgsAiBubble {
@@ -10447,7 +10447,6 @@ window.calculateEmployeeSalary = async function() {
     let isThinking = false;
     let lastDragEndTime = 0;
 
-    // Cache sổ cái nhẹ 1 lần/phiên để đọc đủ mọi tháng cũ mà không lặp truy vấn Supabase
     const archiveCache = {
       loaded: false,
       orders: [],
@@ -10491,7 +10490,6 @@ window.calculateEmployeeSalary = async function() {
       return Array.isArray(val) ? val : [];
     }
 
-    // Chuẩn hóa mọi dạng ngày (YYYY-MM-DD, DD/MM/YYYY, YYYY-MM-DD HH:mm) -> YYYY-MM-DD
     function normalizeDateStr(raw) {
       if (!raw) return '';
       const s = String(raw).trim();
@@ -10502,7 +10500,6 @@ window.calculateEmployeeSalary = async function() {
       return '';
     }
 
-    // Chuẩn hóa 1 bản ghi đơn từ state hoặc từ Supabase archive về cùng định dạng
     function normalizeOrder(o) {
       let pm = o.paymentMethod || o.payment_method || null;
       let payDate = o.payment_date || null;
@@ -10533,7 +10530,6 @@ window.calculateEmployeeSalary = async function() {
       };
     }
 
-    // Tách tất cả ngày, tháng, quý được nhắc tới trong câu hỏi
     function extractRequestedPeriods(queryText, now) {
       const q = queryText.toLowerCase();
       const yearMatch = q.match(/\b(20\d{2})\b/);
@@ -10563,7 +10559,6 @@ window.calculateEmployeeSalary = async function() {
       while ((m = ymRe.exec(q)) !== null) {
         months.add(m[1] + '-' + m[2].padStart(2, '0'));
       }
-      // Bắt dạng "tháng 6", "tháng 6 và 7", "tháng 6, 7, 8"
       const thangRe = /(?:tháng|thang)\s*(\d{1,2})(?:\s*(?:,|và|va|&|-|đến|den|với|voi)\s*(?:tháng|thang)?\s*(\d{1,2}))*/g;
       while ((m = thangRe.exec(q)) !== null) {
         const nums = m[0].match(/\d{1,2}/g) || [];
@@ -10591,20 +10586,15 @@ window.calculateEmployeeSalary = async function() {
       if (/tháng này|thang nay/.test(q)) months.add(thisMonth);
       if (/tháng trước|thang truoc/.test(q)) months.add(prevMonth);
 
-      const askFinanceOrHistory = /dòng tiền|trích xuất|doanh thu|doanh số|chi phí|lợi nhuận|thu chi|so sánh|cả năm|toàn bộ|tất cả|báo cáo|khách vip|nhân sự|chấm công|lương/i.test(q);
-      const askExtractDetail = /trích xuất|chi tiết|liệt kê|khoản chi|thu chi|bảng kê/i.test(q);
-      const askStaff = /nhân sự|nhân viên|chấm công|lịch làm|ca làm|đi muộn|lương/i.test(q);
-
       return {
         dates: Array.from(dates),
         months: Array.from(months).sort(),
-        askFinanceOrHistory: askFinanceOrHistory,
-        askExtractDetail: askExtractDetail,
-        askStaff: askStaff
+        askFinanceOrHistory: /dòng tiền|trích xuất|doanh thu|doanh số|chi phí|lợi nhuận|thu chi|so sánh|cả năm|toàn bộ|tất cả|báo cáo|khách vip|nhân sự|chấm công|lương/i.test(q),
+        askExtractDetail: /trích xuất|chi tiết|liệt kê|khoản chi|thu chi|bảng kê/i.test(q),
+        askStaff: /nhân sự|nhân viên|chấm công|lịch làm|ca làm|đi muộn|lương/i.test(q)
       };
     }
 
-    // Chỉ tải sổ cái nhẹ 1 lần/phiên khi cần dữ liệu lịch sử không có sẵn trên state
     async function ensureArchiveIfNeeded(client, st, periods, canSeeMoney) {
       if (archiveCache.loaded || !client) return;
 
@@ -10618,7 +10608,6 @@ window.calculateEmployeeSalary = async function() {
       }
 
       try {
-        // 1. Kéo sổ cái đơn hàng siêu gọn (không ảnh) tối đa 4000 đơn
         let allOrders = [];
         for (let from = 0; from < 4000; from += 1000) {
           const r = await client
@@ -10632,7 +10621,6 @@ window.calculateEmployeeSalary = async function() {
         }
         archiveCache.orders = allOrders;
 
-        // 2. Nếu là Chủ/Quản lý -> kéo thêm toàn bộ chi phí + chấm công/lịch tháng hiện tại
         if (canSeeMoney) {
           const [expRes, tsRes, schRes] = await Promise.all([
             client.from('expenses').select('date,name,amount,cat').order('date', { ascending: false }).limit(2000),
@@ -10649,7 +10637,6 @@ window.calculateEmployeeSalary = async function() {
       }
     }
 
-    // Gộp dữ liệu state hiện tại + archiveCache (ưu tiên state mới nhất trên máy)
     function getMergedData(st) {
       const orderMap = new Map();
       (archiveCache.orders || []).forEach(function (o) {
@@ -10675,7 +10662,6 @@ window.calculateEmployeeSalary = async function() {
       };
     }
 
-    // BỘ NÃO TỔNG HỢP TOÀN CỬA HÀNG (DÒNG TIỀN, TRÍCH XUẤT, ĐƠN HÀNG, DỊCH VỤ, VIP, NHÂN SỰ)
     function buildFullShopContext(queryText, st) {
       const role = (st && st.role) ? st.role : 'staff';
       const canSeeMoney = (role === 'owner' || role === 'manager');
@@ -10684,7 +10670,8 @@ window.calculateEmployeeSalary = async function() {
         return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       };
       const todayStr = fmt(now);
-      const yest = new Date(now); yest.setDate(yest.getDate() - 1);
+      const yest = new Date(now);
+      yest.setDate(yest.getDate() - 1);
       const yestStr = fmt(yest);
       const thisMonth = todayStr.substring(0, 7);
 
@@ -10697,7 +10684,6 @@ window.calculateEmployeeSalary = async function() {
       const catLabels = { CLEAN: 'Vệ sinh', SOLE: 'Thay đế', STAIN: 'Tẩy ố', REPAINT: 'Repaint', GLUE: 'Dán đế', KHAC: 'Khác' };
       data.services.forEach(function (s) { svcCatById[s.id] = s.category; });
 
-      // Biến tổng hợp toàn cửa hàng
       const statusCounts = { RECEIVED: 0, PROCESSING: 0, PROCESSED: 0, PAID: 0, DELIVERED: 0 };
       const pendingSvc = { 'Vệ sinh': 0, 'Thay đế': 0, 'Tẩy ố': 0, 'Repaint': 0, 'Dán đế': 0, 'Khác': 0 };
       const totalSvcQty = {};
@@ -10721,7 +10707,7 @@ window.calculateEmployeeSalary = async function() {
       const missingAfterList = [];
       const noteExtraList = [];
       const matchedOrders = [];
-      let receivablePending = 0; // Công nợ / Tiền chờ thu từ đơn chưa thanh toán
+      let receivablePending = 0;
       let receivableCount = 0;
       let allTimeGross = 0, allTimeRev = 0, allTimeCK = 0, allTimeTM = 0, allTimeShoes = 0;
 
@@ -10739,7 +10725,6 @@ window.calculateEmployeeSalary = async function() {
           ? Math.floor((todayMs - new Date(o.dateStr + 'T00:00:00Z').getTime()) / 86400000)
           : 0;
 
-        // Tồn đọng & vấn đề đơn hàng
         if (o.status === 'RECEIVED' || o.status === 'PROCESSING') {
           o.items.forEach(function (it) {
             if (it.status !== 'PROCESSED') {
@@ -10766,13 +10751,11 @@ window.calculateEmployeeSalary = async function() {
           }
         }
 
-        // Công nợ chờ thu
         if (['RECEIVED', 'PROCESSING', 'PROCESSED'].includes(o.status)) {
           receivablePending += finalAmt;
           receivableCount++;
         }
 
-        // Tra cứu đích danh đơn/khách theo câu hỏi
         if (qLower.length >= 3) {
           const idHit = o.id && qLower.includes(String(o.id).toLowerCase());
           const pClean = String(o.customerPhone || '').replace(/\D/g, '');
@@ -10788,7 +10771,6 @@ window.calculateEmployeeSalary = async function() {
           }
         }
 
-        // Tổng hợp dịch vụ & tài chính theo tháng/ngày
         const ordMonth = o.dateStr ? o.dateStr.substring(0, 7) : '';
         o.items.forEach(function (it) {
           const cat = catLabels[svcCatById[it.id] || it.category] || 'Khác';
@@ -10832,7 +10814,6 @@ window.calculateEmployeeSalary = async function() {
         }
       });
 
-      // Tổng hợp chi phí
       let allTimeExp = 0, allTimeSupply = 0, allTimeFixed = 0;
       const detailedExpensesForRequested = [];
       const targetMonthsForExp = periods.months.length > 0 ? periods.months : [thisMonth];
@@ -10862,7 +10843,6 @@ window.calculateEmployeeSalary = async function() {
         });
       }
 
-      // Xây dựng chuỗi ngữ cảnh cô đọng, đầy đủ mọi mảng
       const lines = [
         'Ngày hiện tại: ' + todayStr + ' | Hôm qua: ' + yestStr + ' | Tổng đơn lịch sử: ' + orders.length + ' đơn (' + allTimeShoes + ' đôi).',
         'Trạng thái kho đơn: Mới nhận=' + statusCounts.RECEIVED + ', Đang làm=' + statusCounts.PROCESSING + ', Đã xong chờ lấy=' + statusCounts.PROCESSED + ', Đã TT=' + statusCounts.PAID + ', Đã trả=' + statusCounts.DELIVERED + '.',
@@ -10879,7 +10859,6 @@ window.calculateEmployeeSalary = async function() {
           '- Tiền chờ thu (Công nợ ' + receivableCount + ' đơn chưa TT): ' + fmtVnd(receivablePending)
         );
 
-        // Bảng dòng tiền TẤT CẢ CÁC THÁNG (rất gọn, chỉ ~1 dòng/tháng -> hỏi tháng nào cũng trả lời chính xác 100%)
         const allMonthsSorted = Object.keys(monthMap).sort();
         const monthlyRows = allMonthsSorted.map(function (mm) {
           const x = monthMap[mm];
@@ -10892,7 +10871,6 @@ window.calculateEmployeeSalary = async function() {
         });
         lines.push('\n[DÒNG TIỀN CHI TIẾT TỪNG THÁNG]:\n' + (monthlyRows.join('\n') || 'Chưa có dữ liệu'));
 
-        // Chỉ gửi chi tiết từng ngày khi câu hỏi nhắc tới ngày hoặc yêu cầu trích xuất
         const askDays = periods.dates.length > 0 || periods.askExtractDetail || /hôm nay|hôm qua|ngày|tuần/i.test(queryText);
         if (askDays) {
           const daysToShow = new Set([todayStr, yestStr]);
@@ -10912,13 +10890,11 @@ window.calculateEmployeeSalary = async function() {
           lines.push('\n[DÒNG TIỀN THEO NGÀY]:\n' + dayLines.join('\n'));
         }
 
-        // Chỉ gửi bảng kê khoản chi khi hỏi chi phí hoặc trích xuất dòng tiền
         if ((periods.askExtractDetail || /chi phí|khoản chi|thu chi|dòng tiền/i.test(queryText)) && detailedExpensesForRequested.length > 0) {
           lines.push('\n[CHI TIẾT KHOẢN CHI (' + targetMonthsForExp.join(', ') + ') - ' + detailedExpensesForRequested.length + ' khoản]:\n' +
             detailedExpensesForRequested.slice(0, 30).join('\n'));
         }
 
-        // Chỉ gửi Top VIP khi câu hỏi nhắc tới khách VIP / khách quen
         if (/vip|khách|mua nhiều|chi nhiều/i.test(queryText)) {
           const topVip = Object.values(customerMap)
             .sort(function (a, b) { return b.paid - a.paid; })
@@ -10929,7 +10905,6 @@ window.calculateEmployeeSalary = async function() {
           }
         }
 
-        // Chỉ gửi Chấm công & Nhân sự khi câu hỏi nhắc tới nhân sự
         if (periods.askStaff && (data.users.length > 0 || data.timesheets.length > 0)) {
           const staffMonth = periods.months.length === 1 ? periods.months[0] : thisMonth;
           const staffRows = data.users
@@ -10946,8 +10921,8 @@ window.calculateEmployeeSalary = async function() {
             lines.push('\n[NHÂN SỰ & CHẤM CÔNG THÁNG ' + staffMonth + ']:\n' + staffRows.join('\n'));
           }
         }
+      }
 
-      // Mục tồn đọng & cảnh báo vận hành
       lines.push('\n[ĐƠN QUÁ HẠN >= 4 NGÀY (' + overdueList.length + ')]:\n' + (overdueList.slice(0, 15).join('\n') || 'Không có'));
       lines.push('\n[ĐÃ XONG CHỜ KHÁCH LẤY (' + waitingList.length + ')]: ' + (waitingList.slice(0, 15).join('; ') || 'Không có'));
       lines.push('[ĐƠN THIẾU ẢNH AFTER (' + missingAfterList.length + ')]: ' + (missingAfterList.slice(0, 15).join(', ') || 'Không có'));
@@ -10960,7 +10935,6 @@ window.calculateEmployeeSalary = async function() {
       return lines.join('\n');
     }
 
-    // Chuyển Markdown (bảng, in đậm, gạch đầu dòng) sang HTML đẹp trên điện thoại
     function formatReply(text) {
       const rawLines = String(text || '').split('\n');
       let html = '';
@@ -10974,7 +10948,6 @@ window.calculateEmployeeSalary = async function() {
 
       while (i < rawLines.length) {
         const line = rawLines[i].trim();
-        // Nhận diện bảng Markdown
         if (line.startsWith('|') && line.endsWith('|') && i + 1 < rawLines.length && /^\|[\s\-:|]+\|$/.test(rawLines[i + 1].trim())) {
           const headers = line.slice(1, -1).split('|').map(function (c) { return c.trim(); });
           i += 2;
@@ -11152,7 +11125,6 @@ window.calculateEmployeeSalary = async function() {
         const canSeeMoney = (role === 'owner' || role === 'manager');
         const periods = extractRequestedPeriods(text, new Date());
 
-        // Tự động nạp sổ cái các tháng cũ 1 lần duy nhất nếu câu hỏi cần
         await ensureArchiveIfNeeded(client, st, periods, canSeeMoney);
 
         const contextSummary = buildFullShopContext(text, st);
@@ -11181,14 +11153,14 @@ window.calculateEmployeeSalary = async function() {
           }
         }
 
-       const rawText = await res.text();
-let data = {};
-try {
-  data = JSON.parse(rawText);
-} catch (e) {
-  throw new Error('Server báo lỗi (HTTP ' + res.status + '): ' + rawText.slice(0, 140));
-}
-if (!res.ok || data.error) throw new Error(data.error || ('HTTP ' + res.status));
+        const rawText = await res.text();
+        let data = {};
+        try {
+          data = JSON.parse(rawText);
+        } catch (e) {
+          throw new Error('Server báo lỗi (HTTP ' + res.status + '): ' + rawText.slice(0, 140));
+        }
+        if (!res.ok || data.error) throw new Error(data.error || ('HTTP ' + res.status));
 
         typingEl.remove();
         appendBotMessage(data.reply);
@@ -11226,15 +11198,18 @@ if (!res.ok || data.error) throw new Error(data.error || ('HTTP ' + res.status))
         dragging = true;
         moved = false;
         const pt = getXY(e);
-        startX = pt.x; startY = pt.y;
+        startX = pt.x;
+        startY = pt.y;
         const rect = bubble.getBoundingClientRect();
-        origLeft = rect.left; origTop = rect.top;
+        origLeft = rect.left;
+        origTop = rect.top;
       }
 
       function onMove(e) {
         if (!dragging) return;
         const pt = getXY(e);
-        const dx = pt.x - startX, dy = pt.y - startY;
+        const dx = pt.x - startX;
+        const dy = pt.y - startY;
         if (!moved && Math.hypot(dx, dy) > 8) {
           moved = true;
           bubble.style.right = 'auto';
