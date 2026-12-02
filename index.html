@@ -10892,42 +10892,46 @@ window.calculateEmployeeSalary = async function() {
         });
         lines.push('\n[DÒNG TIỀN CHI TIẾT TỪNG THÁNG]:\n' + (monthlyRows.join('\n') || 'Chưa có dữ liệu'));
 
-        // Số liệu theo ngày (Hôm nay, hôm qua, các ngày được hỏi + 7 ngày gần nhất)
-        const daysToShow = new Set([todayStr, yestStr]);
-        periods.dates.forEach(function (d) { daysToShow.add(d); });
-        Object.keys(dayMap).sort().reverse().slice(0, 7).forEach(function (d) { daysToShow.add(d); });
+        // Chỉ gửi chi tiết từng ngày khi câu hỏi nhắc tới ngày hoặc yêu cầu trích xuất
+        const askDays = periods.dates.length > 0 || periods.askExtractDetail || /hôm nay|hôm qua|ngày|tuần/i.test(queryText);
+        if (askDays) {
+          const daysToShow = new Set([todayStr, yestStr]);
+          periods.dates.forEach(function (d) { daysToShow.add(d); });
+          Object.keys(dayMap).sort().reverse().slice(0, 7).forEach(function (d) { daysToShow.add(d); });
 
-        // Nếu yêu cầu trích xuất dòng tiền 1 tháng cụ thể -> xuất toàn bộ các ngày phát sinh của tháng đó
-        if (periods.askExtractDetail && periods.months.length > 0 && periods.months.length <= 2) {
-          Object.keys(dayMap).forEach(function (d) {
-            if (periods.months.includes(d.substring(0, 7))) daysToShow.add(d);
+          if (periods.askExtractDetail && periods.months.length > 0 && periods.months.length <= 2) {
+            Object.keys(dayMap).forEach(function (d) {
+              if (periods.months.includes(d.substring(0, 7))) daysToShow.add(d);
+            });
+          }
+
+          const dayLines = Array.from(daysToShow).sort().reverse().slice(0, 31).map(function (d) {
+            const x = dayMap[d] || { orders: 0, gross: 0, rev: 0, ck: 0, tm: 0, exp: 0 };
+            return '- ' + d + ': ' + x.orders + ' đơn | DS=' + fmtVnd(x.gross) + ' | Thu=' + fmtVnd(x.rev) + ' (CK ' + fmtVnd(x.ck) + ', TM ' + fmtVnd(x.tm) + ') | Chi=' + fmtVnd(x.exp);
           });
+          lines.push('\n[DÒNG TIỀN THEO NGÀY]:\n' + dayLines.join('\n'));
         }
 
-        const dayLines = Array.from(daysToShow).sort().reverse().map(function (d) {
-          const x = dayMap[d] || { orders: 0, gross: 0, rev: 0, ck: 0, tm: 0, exp: 0 };
-          return '- ' + d + ': ' + x.orders + ' đơn | Doanh số=' + fmtVnd(x.gross) + ' | Thực thu=' + fmtVnd(x.rev) + ' (CK ' + fmtVnd(x.ck) + ', TM ' + fmtVnd(x.tm) + ') | Chi=' + fmtVnd(x.exp) + ' | Ròng=' + fmtVnd(x.rev - x.exp);
-        });
-        lines.push('\n[DÒNG TIỀN THEO NGÀY]:\n' + dayLines.join('\n'));
-
-        // Chi tiết các khoản chi của kỳ đang hỏi (hoặc tháng hiện tại)
-        if (detailedExpensesForRequested.length > 0) {
+        // Chỉ gửi bảng kê khoản chi khi hỏi chi phí hoặc trích xuất dòng tiền
+        if ((periods.askExtractDetail || /chi phí|khoản chi|thu chi|dòng tiền/i.test(queryText)) && detailedExpensesForRequested.length > 0) {
           lines.push('\n[CHI TIẾT KHOẢN CHI (' + targetMonthsForExp.join(', ') + ') - ' + detailedExpensesForRequested.length + ' khoản]:\n' +
-            detailedExpensesForRequested.slice(0, 45).join('\n'));
+            detailedExpensesForRequested.slice(0, 30).join('\n'));
         }
 
-        // Top khách VIP
-        const topVip = Object.values(customerMap)
-          .sort(function (a, b) { return b.paid - a.paid; })
-          .slice(0, 10)
-          .map(function (c, idx) { return (idx + 1) + '. ' + c.name + ' (' + c.phone + '): ' + c.count + ' đơn, đã TT ' + fmtVnd(c.paid); });
-        if (topVip.length > 0) {
-          lines.push('\n[TOP 10 KHÁCH VIP]:\n' + topVip.join('\n'));
+        // Chỉ gửi Top VIP khi câu hỏi nhắc tới khách VIP / khách quen
+        if (/vip|khách|mua nhiều|chi nhiều/i.test(queryText)) {
+          const topVip = Object.values(customerMap)
+            .sort(function (a, b) { return b.paid - a.paid; })
+            .slice(0, 10)
+            .map(function (c, idx) { return (idx + 1) + '. ' + c.name + ' (' + c.phone + '): ' + c.count + ' đơn, đã TT ' + fmtVnd(c.paid); });
+          if (topVip.length > 0) {
+            lines.push('\n[TOP 10 KHÁCH VIP]:\n' + topVip.join('\n'));
+          }
         }
 
-        // Nhân sự & Chấm công tháng hiện tại (hoặc tháng hỏi)
-        const staffMonth = periods.months.length === 1 ? periods.months[0] : thisMonth;
-        if (data.users.length > 0 || data.timesheets.length > 0) {
+        // Chỉ gửi Chấm công & Nhân sự khi câu hỏi nhắc tới nhân sự
+        if (periods.askStaff && (data.users.length > 0 || data.timesheets.length > 0)) {
+          const staffMonth = periods.months.length === 1 ? periods.months[0] : thisMonth;
           const staffRows = data.users
             .filter(function (u) { return u.role !== 'owner'; })
             .map(function (u) {
@@ -10942,7 +10946,6 @@ window.calculateEmployeeSalary = async function() {
             lines.push('\n[NHÂN SỰ & CHẤM CÔNG THÁNG ' + staffMonth + ']:\n' + staffRows.join('\n'));
           }
         }
-      }
 
       // Mục tồn đọng & cảnh báo vận hành
       lines.push('\n[ĐƠN QUÁ HẠN >= 4 NGÀY (' + overdueList.length + ')]:\n' + (overdueList.slice(0, 15).join('\n') || 'Không có'));
