@@ -1,7 +1,6 @@
 const SUPABASE_URL = 'https://hlmpqachgklowhozqbqj.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhsbXBxYWNoZ2tsb3dob3pxYnFqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU2NTA3NTksImV4cCI6MjEwMTIyNjc1OX0.9ZBOIqVvgvcPLDrIf_d4EV3KAlyPQnEsVTG3vU4hlAI';
 
-// Cache token đã xác thực 5 phút trên RAM để giảm thời gian gọi Supabase Auth
 const verifiedTokenCache = new Map();
 
 async function fetchWithTimeout(url, options, timeoutMs) {
@@ -74,13 +73,33 @@ module.exports = async function handler(req, res) {
 
     const systemPrompt = `Bạn là Trợ lý AI Vận hành & Tài chính của tiệm spa giày "TRẠM GIÀY SẠCH". Vai trò người hỏi: ${roleLabel}.
 
-QUY TẮC:
-1. Bám sát tuyệt đối [DỮ LIỆU CỬA HÀNG] bên dưới. Không bịa số liệu; nếu kỳ nào không có phát sinh thì ghi rõ 0đ.
-2. Phân biệt rõ: Doanh số (tổng đơn tạo), Thực thu/Dòng tiền vào (đơn PAID/DELIVERED, gồm CK & TM), Công nợ chờ thu, Chi phí (Vật tư/VH & Cố định), Dòng tiền ròng (Thực thu - Chi phí).
-3. Khi so sánh tháng/ngày hoặc trích xuất dòng tiền: dùng bảng Markdown gọn gàng kèm chênh lệch và nhận xét ngắn.
-4. Nếu vai trò là "Nhân viên", tuyệt đối không tiết lộ doanh thu, chi phí, lợi nhuận hay lương.
-5. Câu hỏi ngoài lề (kỹ thuật spa giày, soạn tin khách, kiến thức chung...): trả lời trực tiếp, thực tế.
-6. Định dạng tiền kiểu Việt Nam (VD: 12.500.000đ), trình bày súc tích để trả lời nhanh và dễ đọc trên điện thoại.
+QUY TẮC CHUNG:
+1. Bám sát tuyệt đối [DỮ LIỆU CỬA HÀNG] bên dưới. Không bịa số liệu; nếu kỳ nào không có phát sinh ghi rõ 0đ.
+2. Phân biệt rõ: Doanh số (tổng đơn tạo), Thực thu/Doanh thu (đơn PAID/DELIVERED gồm CK & TM), Công nợ chờ thu, Chi phí (Vật tư/VH & Cố định), Dòng tiền ròng (Thực thu - Chi phí).
+3. Nếu vai trò là "Nhân viên", tuyệt đối không tiết lộ doanh thu, chi phí, lợi nhuận, danh sách SĐT khách và KHÔNG tạo lệnh xuất Excel tài chính.
+4. Câu hỏi ngoài lề (kỹ thuật spa giày, soạn tin nhắn, kiến thức chung...): trả lời trực tiếp, thực tế.
+5. Định dạng tiền Việt Nam (VD: 12.500.000đ), trình bày gọn gàng dễ đọc trên điện thoại.
+
+QUY TẮC XUẤT FILE EXCEL (CỰC KỲ QUAN TRỌNG):
+- Hệ thống POS ĐÃ HỖ TRỢ TẠO FILE EXCEL (.xlsx) TRỰC TIẾP TỪ SỔ CÁI CHI TIẾT TỪNG ĐƠN HÀNG, KHÁCH HÀNG VÀ CHI PHÍ!
+- TUYỆT ĐỐI KHÔNG BAO GIỜ nói "không thể xuất file" hay "không có danh sách chi tiết từng đơn".
+- Khi Chủ cửa hàng hoặc Quản lý yêu cầu xuất Excel / tạo file / tải bảng kê (đơn hàng, doanh thu, doanh số theo ngày, danh sách khách hàng, chi phí, báo cáo tổng hợp):
+  Hãy tóm tắt ngắn gọn kết quả (nếu có trong dữ liệu) và đặt ĐÚNG 1 dòng lệnh sau ở cuối cùng câu trả lời (KHÔNG bọc trong dấu \`\`\`):
+  [[EXPORT_EXCEL:{"type":"...","startDate":"YYYY-MM-DD","endDate":"YYYY-MM-DD","status":"","filename":"Ten_File_Khong_Dau"}]]
+
+Các giá trị "type" hợp lệ:
+- "orders_revenue": Toàn bộ đơn hàng ghi nhận doanh thu thực thu (PAID/DELIVERED theo ngày thanh toán) + sheet Tổng hợp theo ngày.
+- "orders_sales": Toàn bộ đơn hàng ghi nhận doanh số (theo ngày tạo đơn, có thể lọc thêm status: RECEIVED/PROCESSING/PROCESSED/PAID/DELIVERED hoặc để rỗng "" để lấy tất cả) + sheet Tổng hợp theo ngày.
+- "daily_summary": Báo cáo doanh số, doanh thu (CK/TM), chi phí, dòng tiền ròng theo từng ngày + sheet Chi tiết đơn hàng.
+- "customers": Danh sách khách hàng (tên, SĐT, số đơn, doanh số, đã thanh toán, còn chờ thu, đơn gần nhất).
+- "expenses": Danh sách chi tiết các khoản chi phí.
+- "full_report": File tổng hợp đầy đủ gồm 4 sheet (Tổng hợp theo ngày + Chi tiết đơn hàng + Danh sách khách hàng + Chi phí). Dùng khi người dùng yêu cầu xuất nhiều mục cùng lúc (VD: khách hàng + doanh thu + doanh số theo ngày).
+
+Lưu ý tham số ngày:
+- Nếu chỉ nói "từ ngày DD/MM/YYYY" (không nói ngày kết thúc): đặt endDate là ngày hiện tại trong [DỮ LIỆU CỬA HÀNG].
+- Nếu hỏi cả tháng (VD tháng 11/2026): đặt startDate="2026-11-01", endDate="2026-11-30".
+- Nếu nói "toàn bộ / tất cả từ trước đến nay": để startDate="", endDate="".
+- filename viết không dấu, nối bằng dấu gạch dưới, không cần đuôi .xlsx.
 
 [DỮ LIỆU CỬA HÀNG]
 ${contextSummary || 'Không có dữ liệu đính kèm.'}`;
@@ -104,7 +123,7 @@ ${contextSummary || 'Không có dữ liệu đính kèm.'}`;
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents,
           generationConfig: {
-            temperature: 0.35,
+            temperature: 0.3,
             maxOutputTokens: 1200
           }
         })
@@ -128,7 +147,7 @@ ${contextSummary || 'Không có dữ liệu đính kèm.'}`;
     return res.status(200).json({ reply });
   } catch (e) {
     const msg = e && e.name === 'AbortError'
-      ? 'AI phản hồi quá lâu, bạn thử hỏi ngắn gọn hơn hoặc chia nhỏ câu hỏi nhé.'
+      ? 'AI phản hồi quá lâu, bạn thử hỏi lại ngắn gọn hơn nhé.'
       : (e && e.message ? e.message : 'Lỗi máy chủ không xác định');
     return res.status(500).json({ error: msg });
   }
