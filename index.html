@@ -10202,11 +10202,11 @@ window.calculateEmployeeSalary = async function() {
             </div>
         </div>
     </div>
-    <!-- ========================================================================= -->
-<!-- TRỢ LÝ AI NỔI KIỂU BONG BÓNG MESSENGER (TRẠM GIÀY SẠCH)                   -->
+   <!-- ========================================================================= -->
+<!-- TRỢ LÝ AI TRẠM GIÀY SẠCH (BẢN ỔN ĐỊNH - KÉO THẢ & CHẠM MƯỢT TRÊN IPHONE)  -->
 <!-- ========================================================================= -->
 <style>
-  #aiChatBubble {
+  #tgsAiBubble {
     position: fixed;
     right: 14px;
     bottom: 150px;
@@ -10218,19 +10218,25 @@ window.calculateEmployeeSalary = async function() {
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 99980;
-    box-shadow: 0 10px 28px rgba(8, 58, 156, 0.42), 0 0 0 2px rgba(255, 255, 255, 0.85) !important;
+    z-index: 99990;
+    box-shadow: 0 10px 28px rgba(8, 58, 156, 0.42), 0 0 0 2px rgba(255, 255, 255, 0.9) !important;
     cursor: grab;
     touch-action: none;
     user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    pointer-events: auto !important;
     transition: left 0.25s cubic-bezier(0.22, 1, 0.36, 1), top 0.25s cubic-bezier(0.22, 1, 0.36, 1), transform 0.15s ease;
   }
-  #aiChatBubble.dragging {
+  #tgsAiBubble * {
+    pointer-events: none;
+  }
+  #tgsAiBubble.dragging {
     transition: none !important;
     cursor: grabbing;
-    transform: scale(1.06);
+    transform: scale(1.08);
   }
-  #aiChatBubbleBadge {
+  #tgsAiBadge {
     position: absolute;
     top: -3px;
     right: -3px;
@@ -10248,11 +10254,11 @@ window.calculateEmployeeSalary = async function() {
     border: 2px solid #fff;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
   }
-  #aiChatOverlay {
+  #tgsAiOverlay {
     position: fixed;
     inset: 0;
-    z-index: 99985;
-    background: rgba(11, 25, 44, 0.35);
+    z-index: 99995;
+    background: rgba(11, 25, 44, 0.38);
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
     display: none;
@@ -10261,7 +10267,7 @@ window.calculateEmployeeSalary = async function() {
     padding: 12px;
   }
   @media (min-width: 768px) {
-    #aiChatOverlay {
+    #tgsAiOverlay {
       align-items: flex-end;
       justify-content: flex-end;
       padding: 20px;
@@ -10270,7 +10276,7 @@ window.calculateEmployeeSalary = async function() {
       pointer-events: none;
     }
   }
-  #aiChatWindow {
+  #tgsAiWindow {
     width: 100%;
     max-width: 420px;
     height: 76vh;
@@ -10287,11 +10293,11 @@ window.calculateEmployeeSalary = async function() {
     opacity: 0;
     transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
   }
-  #aiChatOverlay.open #aiChatWindow {
+  #tgsAiOverlay.open #tgsAiWindow {
     transform: translateY(0) scale(1);
     opacity: 1;
   }
-  .ai-msg-user {
+  .tgs-ai-user {
     background: linear-gradient(135deg, #0B192C 0%, #083A9C 100%);
     color: #fff;
     border-radius: 18px 18px 4px 18px;
@@ -10303,7 +10309,7 @@ window.calculateEmployeeSalary = async function() {
     word-break: break-word;
     box-shadow: 0 4px 12px rgba(8, 58, 156, 0.18);
   }
-  .ai-msg-bot {
+  .tgs-ai-bot {
     background: #ffffff;
     color: #1e293b;
     border: 1px solid #e2e8f0;
@@ -10316,255 +10322,41 @@ window.calculateEmployeeSalary = async function() {
     word-break: break-word;
     box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
   }
-  .ai-chip {
+  .tgs-ai-chip {
     background: #ffffff !important;
     color: #083A9C !important;
     border: 1px solid #cbd5e1 !important;
-    font-size: 11px;
-    font-weight: 600;
-    padding: 6px 11px;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-  .ai-chip:hover {
-    background: #eff6ff !important;
-    border-color: #38bdf8 !important;
-  }
-  .ai-typing-dots span {
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #083A9C;
-    margin: 0 2px;
-    animation: aiBounce 1.2s infinite ease-in-out;
-  }
-  .ai-typing-dots span:nth-child(2) { animation-delay: 0.15s; }
-  .ai-typing-dots span:nth-child(3) { animation-delay: 0.3s; }
-  @keyframes aiBounce {
-    0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
-    40% { transform: scale(1); opacity: 1; }
-  }
-</style>
-
-<!-- Bong bóng nổi -->
-<div id="aiChatBubble" title="Mở Trợ lý AI">
-  <i class="fa-solid fa-wand-magic-sparkles text-xl text-sky-300"></i>
-  <span id="aiChatBubbleBadge">0</span>
-</div>
-
-<!-- Khung chat mở ra khi bấm bong bóng -->
-<div id="aiChatOverlay" onclick="if(event.target === this) toggleAIChatWindow(false)">
-  <div id="aiChatWindow">
-    <!-- Header khung chat -->
-    <div class="bg-gradient-to-r from-[#0B192C] to-[#083A9C] text-white px-4 py-3 flex items-center justify-between shrink-0">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-full bg-white/15 border border-white/25 flex items-center justify-center">
-          <i class="fa-solid fa-robot text-sky-300 text-base"></i>
-        </div>
-        <div>
-          <div class="font-bold text-sm leading-tight">Trợ Lý AI Trạm Giày</div>
-          <div class="text-[10px] text-sky-200 flex items-center gap-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
-            Đọc đơn trực tiếp • Hỏi gì cũng đáp
-          </div>
-        </div>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <button type="button" onclick="clearAIChatHistory()" class="w-8 h-8 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white text-xs" title="Làm mới đoạn chat">
-          <i class="fa-solid fa-rotate-right"></i>
-        </button>
-        <button type="button" onclick="toggleAIChatWindow(false)" class="w-8 h-8 flex items-center justify-center bg-white/15 hover:bg-red-500 text-white text-sm font-bold" title="Thu gọn thành bong bóng">
-          <i class="fa-solid fa-minus"></i>
-        </button>
-      </div>
-    </div>
-
-    <!-- Thanh gợi ý nhanh 1 chạm -->
-    <div class="px-3 py-2 bg-slate-100/90 border-b border-slate-200 flex gap-1.5 overflow-x-auto hide-scroll shrink-0">
-      <button type="button" class="ai-chip" onclick="quickAskAI('Tóm tắt toàn bộ vấn đề đơn hàng hiện tại cần xử lý ngay')">⚡ Tóm tắt tồn đọng</button>
-      <button type="button" class="ai-chip" onclick="quickAskAI('Đơn nào đã xong nhưng chưa đủ ảnh After hoặc tồn lâu chưa trả khách?')">📸 Đơn thiếu ảnh / chờ lấy</button>
-      <button type="button" class="ai-chip" onclick="quickAskAI('Liệt kê các đơn đang làm có ghi chú đặc biệt từ khách hoặc có phát sinh tiền')">📌 Ghi chú & phát sinh</button>
-      <button type="button" class="ai-chip" onclick="quickAskAI('Viết 1 mẫu tin nhắn Zalo lịch sự báo khách giày đã vệ sinh xong mời qua lấy')">💬 Soạn tin báo khách</button>
-    </div>
-
-    <!-- Nội dung tin nhắn -->
-    <div id="aiChatMessages" class="flex-1 overflow-y-auto p-3.5 flex flex-col gap-2.5 hide-scroll"></div>
-
-    <!-- Thanh nhập câu hỏi -->
-    <div class="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
-      <input
-        type="text"
-        id="aiChatInput"
-        placeholder="Hỏi về đơn BON-..., tồn đọng, hoặc bất cứ gì..."
-        onkeydown="if(event.key === 'Enter' && !event.shiftKey){ event.preventDefault(); sendAIChatMessage(); }"
-        class="flex-1 text-[14px] md:text-xs px-3.5 py-2.5 border border-slate-300 focus:border-sky-500 outline-none bg-slate-50"
-      />
-      <button
-        type="button"
-        id="aiSendBtn"
-        onclick="sendAIChatMessage()"
-        class="w-10 h-10 shrink-0 bg-gradient-to-br from-[#0B192C] to-[#083A9C] text-white flex items-center justify-center active:scale-95"
-      >
-        <i class="fa-solid fa-paper-plane text-xs"></i>
-      </button>
-    </div>
-  </div>
-</div>
-
-<script>
-  <!-- ========================================================================= -->
-<!-- TRỢ LÝ AI NỔI KIỂU BONG BÓNG MESSENGER (TRẠM GIÀY SẠCH)                   -->
-<!-- ========================================================================= -->
-<style>
-  #aiChatBubble {
-    position: fixed;
-    right: 14px;
-    bottom: 150px;
-    width: 54px;
-    height: 54px;
     border-radius: 9999px !important;
-    background: linear-gradient(135deg, #0B192C 0%, #083A9C 100%) !important;
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 99980;
-    box-shadow: 0 10px 28px rgba(8, 58, 156, 0.42), 0 0 0 2px rgba(255, 255, 255, 0.85) !important;
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
-    transition: left 0.25s cubic-bezier(0.22, 1, 0.36, 1), top 0.25s cubic-bezier(0.22, 1, 0.36, 1), transform 0.15s ease;
-  }
-  #aiChatBubble.dragging {
-    transition: none !important;
-    cursor: grabbing;
-    transform: scale(1.06);
-  }
-  #aiChatBubbleBadge {
-    position: absolute;
-    top: -3px;
-    right: -3px;
-    min-width: 20px;
-    height: 20px;
-    padding: 0 5px;
-    border-radius: 9999px;
-    background: #ef4444;
-    color: #fff;
-    font-size: 10px;
-    font-weight: 800;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid #fff;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-  }
-  #aiChatOverlay {
-    position: fixed;
-    inset: 0;
-    z-index: 99985;
-    background: rgba(11, 25, 44, 0.35);
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
-    display: none;
-    align-items: flex-end;
-    justify-content: center;
-    padding: 12px;
-  }
-  @media (min-width: 768px) {
-    #aiChatOverlay {
-      align-items: flex-end;
-      justify-content: flex-end;
-      padding: 20px;
-      background: transparent;
-      backdrop-filter: none;
-      pointer-events: none;
-    }
-  }
-  #aiChatWindow {
-    width: 100%;
-    max-width: 420px;
-    height: 76vh;
-    max-height: 600px;
-    background: #f8fafc;
-    border-radius: 26px !important;
-    border: 1px solid rgba(255, 255, 255, 0.9);
-    box-shadow: 0 20px 60px rgba(11, 25, 44, 0.28);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    pointer-events: auto;
-    transform: translateY(24px) scale(0.96);
-    opacity: 0;
-    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
-  }
-  #aiChatOverlay.open #aiChatWindow {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
-  .ai-msg-user {
-    background: linear-gradient(135deg, #0B192C 0%, #083A9C 100%);
-    color: #fff;
-    border-radius: 18px 18px 4px 18px;
-    padding: 9px 13px;
-    font-size: 12.5px;
-    line-height: 1.5;
-    max-width: 85%;
-    align-self: flex-end;
-    word-break: break-word;
-    box-shadow: 0 4px 12px rgba(8, 58, 156, 0.18);
-  }
-  .ai-msg-bot {
-    background: #ffffff;
-    color: #1e293b;
-    border: 1px solid #e2e8f0;
-    border-radius: 18px 18px 18px 4px;
-    padding: 10px 13px;
-    font-size: 12.5px;
-    line-height: 1.55;
-    max-width: 90%;
-    align-self: flex-start;
-    word-break: break-word;
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-  }
-  .ai-chip {
-    background: #ffffff !important;
-    color: #083A9C !important;
-    border: 1px solid #cbd5e1 !important;
     font-size: 11px;
     font-weight: 600;
     padding: 6px 11px;
     white-space: nowrap;
     flex-shrink: 0;
   }
-  .ai-chip:hover {
-    background: #eff6ff !important;
-    border-color: #38bdf8 !important;
-  }
-  .ai-typing-dots span {
+  .tgs-ai-dots span {
     display: inline-block;
     width: 6px;
     height: 6px;
     border-radius: 50%;
     background: #083A9C;
     margin: 0 2px;
-    animation: aiBounce 1.2s infinite ease-in-out;
+    animation: tgsAiBounce 1.2s infinite ease-in-out;
   }
-  .ai-typing-dots span:nth-child(2) { animation-delay: 0.15s; }
-  .ai-typing-dots span:nth-child(3) { animation-delay: 0.3s; }
-  @keyframes aiBounce {
+  .tgs-ai-dots span:nth-child(2) { animation-delay: 0.15s; }
+  .tgs-ai-dots span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes tgsAiBounce {
     0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
     40% { transform: scale(1); opacity: 1; }
   }
 </style>
 
-<div id="aiChatBubble" title="Mở Trợ lý AI">
+<div id="tgsAiBubble" role="button" aria-label="Mở Trợ lý AI">
   <i class="fa-solid fa-wand-magic-sparkles text-xl text-sky-300"></i>
-  <span id="aiChatBubbleBadge">0</span>
+  <span id="tgsAiBadge">0</span>
 </div>
 
-<div id="aiChatOverlay" onclick="if (event.target === this) toggleAIChatWindow(false)">
-  <div id="aiChatWindow">
+<div id="tgsAiOverlay" onclick="if (event.target === this) window.tgsToggleAI(false)">
+  <div id="tgsAiWindow">
     <div class="bg-gradient-to-r from-[#0B192C] to-[#083A9C] text-white px-4 py-3 flex items-center justify-between shrink-0">
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-full bg-white/15 border border-white/25 flex items-center justify-center">
@@ -10579,37 +10371,37 @@ window.calculateEmployeeSalary = async function() {
         </div>
       </div>
       <div class="flex items-center gap-1.5">
-        <button type="button" onclick="clearAIChatHistory()" class="w-8 h-8 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white text-xs" title="Làm mới đoạn chat">
+        <button type="button" onclick="window.tgsClearAI()" class="w-8 h-8 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 text-white text-xs" title="Làm mới đoạn chat">
           <i class="fa-solid fa-rotate-right"></i>
         </button>
-        <button type="button" onclick="toggleAIChatWindow(false)" class="w-8 h-8 flex items-center justify-center bg-white/15 hover:bg-red-500 text-white text-sm font-bold" title="Thu gọn thành bong bóng">
+        <button type="button" onclick="window.tgsToggleAI(false)" class="w-8 h-8 rounded-full flex items-center justify-center bg-white/15 hover:bg-red-500 text-white text-sm font-bold" title="Thu gọn">
           <i class="fa-solid fa-minus"></i>
         </button>
       </div>
     </div>
 
     <div class="px-3 py-2 bg-slate-100/90 border-b border-slate-200 flex gap-1.5 overflow-x-auto hide-scroll shrink-0">
-      <button type="button" class="ai-chip" onclick="quickAskAI('Tóm tắt toàn bộ vấn đề đơn hàng hiện tại cần xử lý ngay')">⚡ Tóm tắt tồn đọng</button>
-      <button type="button" class="ai-chip" onclick="quickAskAI('Đơn nào đã xong nhưng chưa đủ ảnh After hoặc tồn lâu chưa trả khách?')">📸 Đơn thiếu ảnh / chờ lấy</button>
-      <button type="button" class="ai-chip" onclick="quickAskAI('Liệt kê các đơn đang làm có ghi chú đặc biệt từ khách hoặc có phát sinh tiền')">📌 Ghi chú & phát sinh</button>
-      <button type="button" class="ai-chip" onclick="quickAskAI('Viết 1 mẫu tin nhắn Zalo lịch sự báo khách giày đã vệ sinh xong mời qua lấy')">💬 Soạn tin báo khách</button>
+      <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Tóm tắt toàn bộ vấn đề đơn hàng hiện tại cần xử lý ngay')">⚡ Tóm tắt tồn đọng</button>
+      <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Đơn nào đã xong nhưng chưa đủ ảnh After hoặc tồn lâu chưa trả khách?')">📸 Đơn thiếu ảnh / chờ lấy</button>
+      <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Doanh số và doanh thu hôm nay và hôm qua là bao nhiêu?')">💰 Doanh thu hôm nay/qua</button>
+      <button type="button" class="tgs-ai-chip" onclick="window.tgsQuickAskAI('Viết 1 mẫu tin nhắn Zalo lịch sự báo khách giày đã vệ sinh xong mời qua lấy')">💬 Soạn tin báo khách</button>
     </div>
 
-    <div id="aiChatMessages" class="flex-1 overflow-y-auto p-3.5 flex flex-col gap-2.5 hide-scroll"></div>
+    <div id="tgsAiMessages" class="flex-1 overflow-y-auto p-3.5 flex flex-col gap-2.5 hide-scroll"></div>
 
     <div class="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
       <input
         type="text"
-        id="aiChatInput"
-        placeholder="Hỏi về đơn BON-..., tồn đọng, hoặc bất cứ gì..."
-        onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendAIChatMessage(); }"
-        class="flex-1 text-[14px] md:text-xs px-3.5 py-2.5 border border-slate-300 focus:border-sky-500 outline-none bg-slate-50"
+        id="tgsAiInput"
+        placeholder="Hỏi đơn BON-..., doanh thu ngày, hoặc bất cứ gì..."
+        onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); window.tgsSendAI(); }"
+        class="flex-1 text-[14px] md:text-xs px-3.5 py-2.5 rounded-full border border-slate-300 focus:border-sky-500 outline-none bg-slate-50"
       />
       <button
         type="button"
-        id="aiSendBtn"
-        onclick="sendAIChatMessage()"
-        class="w-10 h-10 shrink-0 bg-gradient-to-br from-[#0B192C] to-[#083A9C] text-white flex items-center justify-center active:scale-95"
+        id="tgsAiSendBtn"
+        onclick="window.tgsSendAI()"
+        class="w-10 h-10 rounded-full shrink-0 bg-gradient-to-br from-[#0B192C] to-[#083A9C] text-white flex items-center justify-center active:scale-95"
       >
         <i class="fa-solid fa-paper-plane text-xs"></i>
       </button>
@@ -10619,11 +10411,25 @@ window.calculateEmployeeSalary = async function() {
 
 <script>
   (function () {
-    let aiChatHistory = [];
-    let isAIThinking = false;
+    // Tự dọn các bản icon AI cũ nếu lỡ còn sót trong file HTML
+    document.querySelectorAll('#aiChatBubble, #aiChatOverlay').forEach(function (el) { el.remove(); });
 
-    function aiEscapeHtml(str) {
-      if (typeof window.escapeHtml === 'function') return window.escapeHtml(str);
+    let chatHistory = [];
+    let isThinking = false;
+    let lastDragEndTime = 0;
+
+    function getAppState() {
+      try { if (typeof state !== 'undefined' && state) return state; } catch (e) {}
+      return window.state || null;
+    }
+
+    function getSupaClient() {
+      try { if (typeof supabaseClient !== 'undefined' && supabaseClient) return supabaseClient; } catch (e) {}
+      return window.supabaseClient || null;
+    }
+
+    function safeEscape(str) {
+      try { if (typeof escapeHtml === 'function') return escapeHtml(str); } catch (e) {}
       return String(str || '')
         .replace(/&/g, '&')
         .replace(/</g, '<')
@@ -10631,36 +10437,36 @@ window.calculateEmployeeSalary = async function() {
         .replace(/"/g, '"');
     }
 
-    function aiNotify(title, msg) {
-      if (typeof window.showNotification === 'function') {
-        window.showNotification(title, msg);
-      } else {
-        alert(`${title}: ${msg}`);
-      }
+    function notifyUser(title, msg) {
+      try {
+        if (typeof showNotification === 'function') return showNotification(title, msg);
+      } catch (e) {}
+      alert(title + ': ' + msg);
     }
 
-    function syncAIBubbleVisibility() {
-      const bubble = document.getElementById('aiChatBubble');
-      const badge = document.getElementById('aiChatBubbleBadge');
-      const overlay = document.getElementById('aiChatOverlay');
+    function syncVisibility() {
+      const bubble = document.getElementById('tgsAiBubble');
+      const badge = document.getElementById('tgsAiBadge');
+      const overlay = document.getElementById('tgsAiOverlay');
       const authScreen = document.getElementById('authScreen');
       if (!bubble) return;
 
       const isTracking = window.location.hash.startsWith('#track=');
-      const isWindowOpen = overlay && overlay.style.display === 'flex';
+      const isOpen = overlay && overlay.style.display === 'flex';
       const authVisible = authScreen && !authScreen.classList.contains('hidden') && authScreen.offsetParent !== null;
 
-      bubble.style.display = (!isTracking && !isWindowOpen && !authVisible) ? 'flex' : 'none';
+      bubble.style.display = (!isTracking && !isOpen && !authVisible) ? 'flex' : 'none';
 
-      if (badge && typeof window.state !== 'undefined' && window.state && Array.isArray(window.state.orders)) {
+      const st = getAppState();
+      if (badge && st && Array.isArray(st.orders)) {
         const now = new Date();
-        const urgentCount = window.state.orders.filter(o => {
+        const urgent = st.orders.filter(function (o) {
           if (!['RECEIVED', 'PROCESSING'].includes(o.status)) return false;
           const d = new Date(String(o.date || '').substring(0, 10));
           return !isNaN(d.getTime()) && Math.floor((now - d) / 86400000) >= 4;
         }).length;
-        if (urgentCount > 0) {
-          badge.innerText = urgentCount > 99 ? '99+' : String(urgentCount);
+        if (urgent > 0) {
+          badge.innerText = urgent > 99 ? '99+' : String(urgent);
           badge.style.display = 'flex';
         } else {
           badge.style.display = 'none';
@@ -10668,297 +10474,347 @@ window.calculateEmployeeSalary = async function() {
       }
     }
 
-    window.toggleAIChatWindow = function (show) {
-      const overlay = document.getElementById('aiChatOverlay');
-      const bubble = document.getElementById('aiChatBubble');
+    window.tgsToggleAI = function (show) {
+      const overlay = document.getElementById('tgsAiOverlay');
+      const bubble = document.getElementById('tgsAiBubble');
       if (!overlay) return;
 
       if (show) {
         overlay.style.display = 'flex';
         if (bubble) bubble.style.display = 'none';
-        setTimeout(() => {
+        setTimeout(function () {
           overlay.classList.add('open');
-          const input = document.getElementById('aiChatInput');
+          const input = document.getElementById('tgsAiInput');
           if (input && window.innerWidth >= 768) input.focus();
         }, 15);
       } else {
         overlay.classList.remove('open');
-        setTimeout(() => {
+        setTimeout(function () {
           overlay.style.display = 'none';
-          syncAIBubbleVisibility();
+          syncVisibility();
         }, 200);
       }
     };
 
-    window.renderAIChatWelcome = function () {
-      const box = document.getElementById('aiChatMessages');
+    function renderWelcome() {
+      const box = document.getElementById('tgsAiMessages');
       if (!box) return;
-      box.innerHTML = `
-        <div class="ai-msg-bot">
-          Chào bạn! Mình là <strong>Trợ lý AI Trạm Giày Sạch</strong>.<br>
-          Bạn có thể hỏi doanh số/doanh thu bất kỳ ngày nào, tra đơn <strong>BON-...</strong>, tóm tắt tồn đọng hoặc hỏi mọi kiến thức bên ngoài.
-        </div>`;
+      box.innerHTML =
+        '<div class="tgs-ai-bot">' +
+        'Chào bạn! Mình là <strong>Trợ lý AI Trạm Giày Sạch</strong>.<br>' +
+        'Bạn có thể hỏi doanh số/doanh thu theo ngày hoặc tháng, tra đơn <strong>BON-...</strong>, xem tồn đọng hoặc hỏi bất kỳ kiến thức nào bên ngoài.' +
+        '</div>';
+    }
+
+    window.tgsClearAI = function () {
+      chatHistory = [];
+      renderWelcome();
     };
 
-    window.clearAIChatHistory = function () {
-      aiChatHistory = [];
-      window.renderAIChatWelcome();
-    };
-
-    window.quickAskAI = function (promptText) {
-      const input = document.getElementById('aiChatInput');
+    window.tgsQuickAskAI = function (promptText) {
+      const input = document.getElementById('tgsAiInput');
       if (input) input.value = promptText;
-      window.sendAIChatMessage();
+      window.tgsSendAI();
     };
 
-    function formatAIMessageHtml(text) {
-      let safe = aiEscapeHtml(text || '');
+    function formatReply(text) {
+      let safe = safeEscape(text || '');
       safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
       safe = safe.replace(/^\s*[-*]\s+/gm, '• ');
       safe = safe.replace(/\n/g, '<br>');
       return safe;
     }
 
-    function buildLightContextSummary(queryText) {
-      const st = window.state;
+    // Tổng hợp gọn trên trình duyệt -> không gọi thêm Supabase
+    function buildLocalSummary(queryText) {
+      const st = getAppState();
       if (!st) return '';
       const orders = Array.isArray(st.orders) ? st.orders : [];
+      const expenses = Array.isArray(st.expenses) ? st.expenses : [];
       const role = st.role || 'staff';
       const canSeeMoney = (role === 'owner' || role === 'manager');
 
-      const targetDates = new Set();
-      const dmy = queryText.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\b/);
-      if (dmy) {
-        targetDates.add(`${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`);
-      }
-      const ymd = queryText.match(/\b(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})\b/);
-      if (ymd) {
-        targetDates.add(`${ymd[1]}-${ymd[2].padStart(2, '0')}-${ymd[3].padStart(2, '0')}`);
-      }
-
       const now = new Date();
-      const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const fmt = function (d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      };
       const todayStr = fmt(now);
       const yest = new Date(now);
       yest.setDate(yest.getDate() - 1);
       const yestStr = fmt(yest);
-      if (/hôm qua/i.test(queryText)) targetDates.add(yestStr);
-      if (/hôm nay/i.test(queryText)) targetDates.add(todayStr);
+      const thisMonth = todayStr.substring(0, 7);
 
-      let overdue = 0, waitingPick = 0, missingAfter = 0;
+      const targetDates = new Set([todayStr, yestStr]);
+      const dmyAll = queryText.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\b/g) || [];
+      dmyAll.forEach(function (m) {
+        const p = m.split(/[\/\-]/);
+        targetDates.add(p[2] + '-' + p[1].padStart(2, '0') + '-' + p[0].padStart(2, '0'));
+      });
+      const ymdAll = queryText.match(/\b(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})\b/g) || [];
+      ymdAll.forEach(function (m) {
+        const p = m.split(/[\/\-]/);
+        targetDates.add(p[0] + '-' + p[1].padStart(2, '0') + '-' + p[2].padStart(2, '0'));
+      });
+
       const dayMap = {};
-      const getDay = (k) => {
-        if (!dayMap[k]) dayMap[k] = { count: 0, gross: 0, rev: 0 };
+      const getDay = function (k) {
+        if (!dayMap[k]) dayMap[k] = { count: 0, gross: 0, rev: 0, ck: 0, tm: 0 };
         return dayMap[k];
       };
 
-      orders.forEach(o => {
+      const overdueList = [];
+      const waitingList = [];
+      const missingAfterList = [];
+      const matchedList = [];
+      let monthGross = 0, monthRev = 0, monthCount = 0;
+
+      const qLower = queryText.toLowerCase();
+      const qDigits = qLower.replace(/\D/g, '');
+
+      orders.forEach(function (o) {
+        const cust = o.customer || {};
         const amt = (Number(o.total) || 0) + (Number(o.extraFeeVal) || 0);
         const dStr = String(o.date || '').substring(0, 10);
         const diffDays = dStr ? Math.floor((now - new Date(dStr)) / 86400000) : 0;
 
-        if (['RECEIVED', 'PROCESSING'].includes(o.status) && diffDays >= 4) overdue++;
+        if (['RECEIVED', 'PROCESSING'].includes(o.status) && diffDays >= 4) {
+          overdueList.push(o.id + ' (' + (cust.name || '') + ', ' + diffDays + ' ngày, trễ: ' + (o.delayNote || 'chưa ghi') + ')');
+        }
         if (o.status === 'PROCESSED') {
-          waitingPick++;
           const reqAfter = (o.shoes && o.shoes.length)
-            ? o.shoes.reduce((s, x) => s + Math.max((x.images || []).length, 1), 0)
+            ? o.shoes.reduce(function (s, x) { return s + Math.max((x.images || []).length, 1); }, 0)
             : Math.max((o.images || []).length, 1);
-          const curAfter = (o.imagesAfter || []).filter(u => u && String(u).trim()).length;
-          if (curAfter < reqAfter) missingAfter++;
+          const curAfter = (o.imagesAfter || []).filter(function (u) { return u && String(u).trim(); }).length;
+          waitingList.push(o.id + ' (' + (cust.name || '') + ', ' + diffDays + ' ngày)');
+          if (curAfter < reqAfter) {
+            missingAfterList.push(o.id + ' (' + curAfter + '/' + reqAfter + ' ảnh)');
+          }
+        }
+
+        if (qLower.length >= 3) {
+          const idHit = o.id && qLower.includes(String(o.id).toLowerCase());
+          const phoneClean = String(cust.phone || '').replace(/\D/g, '');
+          const phoneHit = qDigits.length >= 6 && phoneClean.includes(qDigits);
+          if (idHit || phoneHit) {
+            const itemsTxt = (o.items || []).map(function (i) { return i.name + ' x' + i.qty; }).join(', ');
+            matchedList.push(o.id + ' | ' + (cust.name || '') + ' (' + (cust.phone || '') + ') | ' + o.status + ' | ' + amt.toLocaleString('vi-VN') + 'đ | DV: ' + itemsTxt + ' | Ghi chú: ' + (cust.note || 'không'));
+          }
         }
 
         if (canSeeMoney && dStr) {
           const g = getDay(dStr);
           g.count++;
           g.gross += amt;
+          if (dStr.startsWith(thisMonth)) { monthCount++; monthGross += amt; }
+
           if (o.status === 'PAID' || o.status === 'DELIVERED') {
             const payStr = String(o.payment_date || dStr).substring(0, 10);
-            getDay(payStr).rev += amt;
+            const p = getDay(payStr);
+            p.rev += amt;
+            if (o.paymentMethod === 'CASH') p.tm += amt; else p.ck += amt;
+            if (payStr.startsWith(thisMonth)) monthRev += amt;
           }
         }
       });
 
       const lines = [
-        `Hôm nay: ${todayStr}, Hôm qua: ${yestStr}. Đơn đang có trên máy: ${orders.length}.`,
-        `Tồn đọng: Quá hạn >=4 ngày=${overdue}, Đã xong chờ lấy=${waitingPick}, Thiếu ảnh After=${missingAfter}.`
+        'Hôm nay: ' + todayStr + ', Hôm qua: ' + yestStr + '. Tổng đơn trên máy: ' + orders.length + '.',
+        'Quá hạn >=4 ngày (' + overdueList.length + '): ' + (overdueList.slice(0, 12).join('; ') || 'Không có'),
+        'Đã xong chờ lấy (' + waitingList.length + '): ' + (waitingList.slice(0, 10).join('; ') || 'Không có'),
+        'Thiếu ảnh After (' + missingAfterList.length + '): ' + (missingAfterList.slice(0, 10).join(', ') || 'Không có')
       ];
 
-      if (canSeeMoney && targetDates.size > 0) {
-        targetDates.forEach(dt => {
-          const info = dayMap[dt] || { count: 0, gross: 0, rev: 0 };
-          lines.push(`Ngày ${dt}: ${info.count} đơn tạo | Doanh số=${info.gross.toLocaleString('vi-VN')}đ | Doanh thu thực thu=${info.rev.toLocaleString('vi-VN')}đ.`);
+      if (canSeeMoney) {
+        const monthExp = expenses
+          .filter(function (e) { return String(e.date || '').startsWith(thisMonth); })
+          .reduce(function (s, e) { return s + (Number(e.amount) || 0); }, 0);
+        lines.push('Tháng ' + thisMonth + ': ' + monthCount + ' đơn | Doanh số=' + monthGross.toLocaleString('vi-VN') + 'đ | Thực thu=' + monthRev.toLocaleString('vi-VN') + 'đ | Chi phí=' + monthExp.toLocaleString('vi-VN') + 'đ.');
+        targetDates.forEach(function (dt) {
+          const d = dayMap[dt] || { count: 0, gross: 0, rev: 0, ck: 0, tm: 0 };
+          lines.push('Ngày ' + dt + ': ' + d.count + ' đơn tạo | Doanh số=' + d.gross.toLocaleString('vi-VN') + 'đ | Thực thu=' + d.rev.toLocaleString('vi-VN') + 'đ (CK: ' + d.ck.toLocaleString('vi-VN') + 'đ, TM: ' + d.tm.toLocaleString('vi-VN') + 'đ).');
         });
+      }
+
+      if (matchedList.length > 0) {
+        lines.push('Đơn khớp câu hỏi:\n' + matchedList.slice(0, 6).join('\n'));
       }
 
       return lines.join('\n');
     }
 
-    window.sendAIChatMessage = async function (isRetry = false) {
-      const input = document.getElementById('aiChatInput');
-      const box = document.getElementById('aiChatMessages');
-      const sendBtn = document.getElementById('aiSendBtn');
-      if (!input || !box || isAIThinking) return;
+    window.tgsSendAI = async function (isRetry) {
+      const input = document.getElementById('tgsAiInput');
+      const box = document.getElementById('tgsAiMessages');
+      const sendBtn = document.getElementById('tgsAiSendBtn');
+      if (!input || !box || isThinking) return;
 
       const text = input.value.trim();
       if (!text) return;
       if (!navigator.onLine) {
-        return aiNotify('📶 Mất kết nối', 'Trợ lý AI cần có mạng Internet để trả lời.');
+        return notifyUser('📶 Mất kết nối', 'Trợ lý AI cần có mạng Internet để trả lời.');
       }
 
-      isAIThinking = true;
+      isThinking = true;
       input.value = '';
       if (sendBtn) sendBtn.disabled = true;
 
       if (!isRetry) {
         const userEl = document.createElement('div');
-        userEl.className = 'ai-msg-user';
+        userEl.className = 'tgs-ai-user';
         userEl.innerText = text;
         box.appendChild(userEl);
       }
 
       const typingEl = document.createElement('div');
-      typingEl.className = 'ai-msg-bot ai-typing-dots';
+      typingEl.className = 'tgs-ai-bot tgs-ai-dots';
       typingEl.innerHTML = '<span></span><span></span><span></span>';
       box.appendChild(typingEl);
       box.scrollTop = box.scrollHeight;
 
       try {
-        const client = window.supabaseClient;
-        if (!client || !client.auth) throw new Error('Chưa khởi tạo kết nối xác thực.');
+        const client = getSupaClient();
+        if (!client || !client.auth) throw new Error('Không tìm thấy phiên đăng nhập Supabase.');
 
-        let { data: { session } } = await client.auth.getSession();
+        const sessRes = await client.auth.getSession();
+        const session = sessRes && sessRes.data ? sessRes.data.session : null;
         if (!session) throw new Error('Bạn chưa đăng nhập hoặc phiên đã hết hạn.');
 
+        const st = getAppState();
         const res = await fetch('/api/ai-chat', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${session.access_token}`
+            'Authorization': 'Bearer ' + session.access_token
           },
           body: JSON.stringify({
             message: text,
-            history: aiChatHistory,
-            contextSummary: buildLightContextSummary(text),
-            role: (window.state && window.state.role) ? window.state.role : 'staff'
+            history: chatHistory,
+            contextSummary: buildLocalSummary(text),
+            role: (st && st.role) ? st.role : 'staff'
           })
         });
 
         if (res.status === 401 && !isRetry) {
-          const { data: refreshed } = await client.auth.refreshSession();
-          if (refreshed && refreshed.session) {
+          const ref = await client.auth.refreshSession();
+          if (ref && ref.data && ref.data.session) {
             typingEl.remove();
-            isAIThinking = false;
+            isThinking = false;
             input.value = text;
-            return window.sendAIChatMessage(true);
+            return window.tgsSendAI(true);
           }
         }
 
         const data = await res.json();
-        if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+        if (!res.ok || data.error) throw new Error(data.error || ('HTTP ' + res.status));
 
         typingEl.remove();
         const botEl = document.createElement('div');
-        botEl.className = 'ai-msg-bot';
-        botEl.innerHTML = formatAIMessageHtml(data.reply);
+        botEl.className = 'tgs-ai-bot';
+        botEl.innerHTML = formatReply(data.reply);
         box.appendChild(botEl);
 
-        aiChatHistory.push({ role: 'user', text });
-        aiChatHistory.push({ role: 'assistant', text: data.reply });
-        if (aiChatHistory.length > 8) aiChatHistory = aiChatHistory.slice(-8);
+        chatHistory.push({ role: 'user', text: text });
+        chatHistory.push({ role: 'assistant', text: data.reply });
+        if (chatHistory.length > 8) chatHistory = chatHistory.slice(-8);
       } catch (err) {
         typingEl.remove();
         const errEl = document.createElement('div');
-        errEl.className = 'ai-msg-bot text-red-600 border-red-200 bg-red-50';
-        errEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> Không thể kết nối AI: ${aiEscapeHtml(err.message)}`;
+        errEl.className = 'tgs-ai-bot text-red-600 border-red-200 bg-red-50';
+        errEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i> Không thể kết nối AI: ' + safeEscape(err.message);
         box.appendChild(errEl);
       } finally {
-        isAIThinking = false;
+        isThinking = false;
         if (sendBtn) sendBtn.disabled = false;
         box.scrollTop = box.scrollHeight;
       }
     };
 
-    function initAIBubble() {
-      const bubble = document.getElementById('aiChatBubble');
+    // Gắn kéo thả + chạm mở chắc chắn cho bong bóng
+    function bindBubbleEvents() {
+      const bubble = document.getElementById('tgsAiBubble');
       if (!bubble) return;
 
-      let isPointerDown = false;
-      let hasMoved = false;
-      let startX = 0, startY = 0;
-      let origLeft = 0, origTop = 0;
+      let dragging = false;
+      let moved = false;
+      let startX = 0, startY = 0, origLeft = 0, origTop = 0;
 
-      const getPoint = (e) => e.touches
-        ? { x: e.touches[0].clientX, y: e.touches[0].clientY }
-        : { x: e.clientX, y: e.clientY };
+      function getXY(e) {
+        if (e.touches && e.touches.length > 0) {
+          return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+        return { x: e.clientX, y: e.clientY };
+      }
 
-      const onStart = (e) => {
-        isPointerDown = true;
-        hasMoved = false;
-        const pt = getPoint(e);
+      function onDown(e) {
+        dragging = true;
+        moved = false;
+        const pt = getXY(e);
         startX = pt.x;
         startY = pt.y;
         const rect = bubble.getBoundingClientRect();
         origLeft = rect.left;
         origTop = rect.top;
-        bubble.style.right = 'auto';
-        bubble.style.bottom = 'auto';
-        bubble.style.left = origLeft + 'px';
-        bubble.style.top = origTop + 'px';
-        bubble.classList.add('dragging');
-      };
+      }
 
-      const onMove = (e) => {
-        if (!isPointerDown) return;
-        const pt = getPoint(e);
+      function onMove(e) {
+        if (!dragging) return;
+        const pt = getXY(e);
         const dx = pt.x - startX;
         const dy = pt.y - startY;
-        if (Math.hypot(dx, dy) > 7) hasMoved = true;
 
-        if (hasMoved) {
-          if (e.cancelable) e.preventDefault();
-          const maxLeft = window.innerWidth - bubble.offsetWidth - 6;
-          const maxTop = window.innerHeight - bubble.offsetHeight - 6;
-          bubble.style.left = Math.min(Math.max(6, origLeft + dx), maxLeft) + 'px';
-          bubble.style.top = Math.min(Math.max(50, origTop + dy), maxTop) + 'px';
+        if (!moved && Math.hypot(dx, dy) > 8) {
+          moved = true;
+          bubble.style.right = 'auto';
+          bubble.style.bottom = 'auto';
+          bubble.classList.add('dragging');
         }
-      };
 
-      const onEnd = () => {
-        if (!isPointerDown) return;
-        isPointerDown = false;
+        if (moved) {
+          if (e.cancelable) e.preventDefault();
+          const maxL = window.innerWidth - bubble.offsetWidth - 6;
+          const maxT = window.innerHeight - bubble.offsetHeight - 6;
+          bubble.style.left = Math.min(Math.max(6, origLeft + dx), maxL) + 'px';
+          bubble.style.top = Math.min(Math.max(50, origTop + dy), maxT) + 'px';
+        }
+      }
+
+      function onUp() {
+        if (!dragging) return;
+        dragging = false;
         bubble.classList.remove('dragging');
 
-        if (!hasMoved) {
-          window.toggleAIChatWindow(true);
-          return;
+        if (moved) {
+          lastDragEndTime = Date.now();
+          const rect = bubble.getBoundingClientRect();
+          const midX = rect.left + rect.width / 2;
+          const snapL = midX < window.innerWidth / 2 ? 10 : (window.innerWidth - rect.width - 10);
+          const clampT = Math.min(Math.max(64, rect.top), window.innerHeight - rect.height - 90);
+          bubble.style.left = snapL + 'px';
+          bubble.style.top = clampT + 'px';
         }
+      }
 
-        const rect = bubble.getBoundingClientRect();
-        const midX = rect.left + rect.width / 2;
-        const snapLeft = midX < window.innerWidth / 2 ? 10 : (window.innerWidth - rect.width - 10);
-        const clampedTop = Math.min(Math.max(64, rect.top), window.innerHeight - rect.height - 90);
-        bubble.style.left = snapLeft + 'px';
-        bubble.style.top = clampedTop + 'px';
-      };
+      // Chạm/Click để mở cửa sổ chat (chỉ bỏ qua nếu vừa kéo thả xong)
+      bubble.addEventListener('click', function () {
+        if (Date.now() - lastDragEndTime < 350) return;
+        window.tgsToggleAI(true);
+      });
 
-      bubble.addEventListener('touchstart', onStart, { passive: true });
+      bubble.addEventListener('touchstart', onDown, { passive: true });
       window.addEventListener('touchmove', onMove, { passive: false });
-      window.addEventListener('touchend', onEnd);
+      window.addEventListener('touchend', onUp);
+      window.addEventListener('touchcancel', onUp);
 
-      bubble.addEventListener('mousedown', onStart);
+      bubble.addEventListener('mousedown', onDown);
       window.addEventListener('mousemove', onMove);
-      window.addEventListener('mouseup', onEnd);
+      window.addEventListener('mouseup', onUp);
 
-      window.renderAIChatWelcome();
-      syncAIBubbleVisibility();
-      setInterval(syncAIBubbleVisibility, 1500);
+      renderWelcome();
+      syncVisibility();
+      setInterval(syncVisibility, 1500);
     }
 
-    if (document.readyState === 'loading') {
-      window.addEventListener('DOMContentLoaded', initAIBubble);
-    } else {
-      initAIBubble();
-    }
+    bindBubbleEvents();
   })();
 </script>
 </body>
