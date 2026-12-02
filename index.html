@@ -10206,17 +10206,16 @@ window.calculateEmployeeSalary = async function() {
 <!-- TRỢ LÝ AI NỔI KIỂU BONG BÓNG MESSENGER (TRẠM GIÀY SẠCH)                   -->
 <!-- ========================================================================= -->
 <style>
-  /* Bong bóng nổi kiểu Messenger */
   #aiChatBubble {
     position: fixed;
     right: 14px;
-    bottom: 96px;
+    bottom: 150px;
     width: 54px;
     height: 54px;
     border-radius: 9999px !important;
     background: linear-gradient(135deg, #0B192C 0%, #083A9C 100%) !important;
     color: #fff;
-    display: none; /* Tự hiện sau khi đăng nhập */
+    display: flex;
     align-items: center;
     justify-content: center;
     z-index: 99980;
@@ -10247,10 +10246,8 @@ window.calculateEmployeeSalary = async function() {
     align-items: center;
     justify-content: center;
     border: 2px solid #fff;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
   }
-
-  /* Cửa sổ khung chat AI */
   #aiChatOverlay {
     position: fixed;
     inset: 0;
